@@ -1,0 +1,82 @@
+export enum ThreatType {
+  MISSILE = 'missile',
+  DRONE = 'drone',
+  SIREN = 'siren',
+  GROUND = 'ground',
+  CHEMICAL = 'chemical',
+}
+
+export enum SeverityLevel {
+  CRITICAL = 'critical',
+  HIGH = 'high',
+  MODERATE = 'moderate',
+  LOW = 'low',
+}
+
+export interface Alert {
+  _id: string;
+  alertGroupId: number;
+  type: ThreatType;
+  severity: SeverityLevel;
+  region: string;
+  city: string;
+  cityHe: string;
+  lat: number;
+  lon: number;
+  timestamp: string;
+  description: string;
+  active: boolean;
+  isDrill: boolean;
+  estimatedImpact?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CityName {
+  he: string;
+  en: string;
+  ar: string;
+  ru: string;
+}
+
+export interface City {
+  _id: string;
+  name: CityName;
+  zone: string;
+  lat: number;
+  lng: number;
+  countdown: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MapCityState {
+  city: City;
+  alerts: Alert[];
+  hasActiveAlert: boolean;
+}
+
+export interface AlertHistoryResponse {
+  data: Alert[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface AlertStatsResponse {
+  byType: Record<string, number>;
+  bySeverity: Record<string, number>;
+  totalActive: number;
+}
+
+export interface HealthResponse {
+  status: 'ok';
+  timestamp: string;
+}
+
+export interface AlertHistoryParams {
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}

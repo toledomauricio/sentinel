@@ -1,0 +1,157 @@
+import { Shield, Bell, AlertTriangle, Zap } from 'lucide-react';
+import type { Alert } from '@/types/sentinel';
+
+interface HeaderProps {
+  onSimulate: () => void;
+  isSimulating: boolean;
+  activeView: 'dashboard' | 'alerts';
+  onViewChange: (v: 'dashboard' | 'alerts') => void;
+  liveAlerts: Alert[];
+}
+
+export function Header({ onSimulate, isSimulating, activeView, onViewChange, liveAlerts }: HeaderProps) {
+  const activeAlerts = liveAlerts.filter((a) => a.active).length;
+  const criticalAlerts = liveAlerts.filter((a) => a.severity === 'critical').length;
+
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const dateStr = now.toLocaleDateString('en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+  return (
+    <header
+      style={{
+        background: 'linear-gradient(180deg, #060a0e 0%, #0a0f16 100%)',
+        borderBottom: '1px solid rgba(220,20,60,0.25)',
+        boxShadow: '0 2px 20px rgba(220,20,60,0.12), 0 1px 0 rgba(220,20,60,0.15)',
+      }}
+      className="fixed top-0 left-0 right-0 z-50 h-14 flex items-center px-4 gap-4"
+    >
+      {/* Logo */}
+      <div className="flex items-center gap-2.5 shrink-0">
+        <div
+          className="relative flex items-center justify-center w-8 h-8 rounded"
+          style={{
+            background: 'linear-gradient(135deg, #8b0000 0%, #dc143c 100%)',
+            boxShadow: '0 0 12px rgba(220,20,60,0.6)',
+          }}
+        >
+          <Shield size={16} className="text-white" />
+          <span
+            className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-red-500 status-blink"
+            style={{ boxShadow: '0 0 6px rgba(220,20,60,0.8)' }}
+          />
+        </div>
+        <div>
+          <div
+            className="font-mono text-sm tracking-[0.3em] text-white"
+            style={{ textShadow: '0 0 8px rgba(220,20,60,0.5)' }}
+          >
+            SENTINEL
+          </div>
+          <div className="font-mono text-[9px] tracking-widest" style={{ color: '#dc143c' }}>
+            ALERT SYSTEM
+          </div>
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="hidden md:flex items-center gap-1 ml-4">
+        {(['dashboard', 'alerts'] as const).map((view) => {
+          const labels: Record<string, string> = { dashboard: 'DASHBOARD', alerts: 'HISTORY' };
+          const isActive = activeView === view;
+          return (
+            <button
+              key={view}
+              onClick={() => onViewChange(view)}
+              className="px-3 py-1 rounded text-xs tracking-widest font-mono transition-all duration-200"
+              style={{
+                color: isActive ? '#fff' : '#64748b',
+                background: isActive ? 'rgba(220,20,60,0.15)' : 'transparent',
+                border: isActive ? '1px solid rgba(220,20,60,0.4)' : '1px solid transparent',
+                textShadow: isActive ? '0 0 6px rgba(220,20,60,0.5)' : 'none',
+              }}
+            >
+              {labels[view]}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Spacer */}
+      <div className="flex-1" />
+
+      {/* Stats */}
+      <div className="hidden sm:flex items-center gap-3">
+        {/* Active alerts */}
+        <div
+          className="flex items-center gap-2 px-3 py-1 rounded"
+          style={{
+            background: activeAlerts > 0 ? 'rgba(220,20,60,0.1)' : 'rgba(0,168,107,0.1)',
+            border: `1px solid ${activeAlerts > 0 ? 'rgba(220,20,60,0.3)' : 'rgba(0,168,107,0.3)'}`,
+          }}
+        >
+          <Bell
+            size={12}
+            className={activeAlerts > 0 ? 'status-blink' : ''}
+            style={{ color: activeAlerts > 0 ? '#dc143c' : '#00a86b' }}
+          />
+          <span
+            className="font-mono text-xs"
+            style={{ color: activeAlerts > 0 ? '#dc143c' : '#00a86b' }}
+          >
+            {activeAlerts} ACTIVE
+          </span>
+        </div>
+
+        {/* Critical count */}
+        {criticalAlerts > 0 && (
+          <div
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded"
+            style={{
+              background: 'rgba(220,20,60,0.2)',
+              border: '1px solid rgba(220,20,60,0.5)',
+              boxShadow: '0 0 8px rgba(220,20,60,0.2)',
+            }}
+          >
+            <AlertTriangle size={11} className="status-blink" style={{ color: '#ff4444' }} />
+            <span className="font-mono text-xs text-red-400">{criticalAlerts} CRITICAL</span>
+          </div>
+        )}
+
+        {/* Time */}
+        <div className="hidden lg:flex flex-col items-end">
+          <span className="font-mono text-xs text-white">{timeStr}</span>
+          <span className="font-mono text-[10px]" style={{ color: '#4a5568' }}>{dateStr} UTC+3</span>
+        </div>
+
+        {/* Polling status */}
+        <div className="flex items-center gap-1.5 px-2 py-1">
+          <div
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ background: '#00a86b', boxShadow: '0 0 4px rgba(0,168,107,0.6)' }}
+          />
+          <span className="font-mono text-[10px]" style={{ color: '#00a86b' }}>POLLING</span>
+        </div>
+      </div>
+
+      {/* Simulate button */}
+      <button
+        onClick={onSimulate}
+        disabled={isSimulating}
+        className="flex items-center gap-2 px-4 py-2 rounded text-xs font-mono tracking-wider transition-all duration-200 shrink-0"
+        style={{
+          background: isSimulating
+            ? 'rgba(139,0,0,0.4)'
+            : 'linear-gradient(135deg, #8b0000 0%, #dc143c 100%)',
+          border: isSimulating ? '1px solid rgba(220,20,60,0.3)' : '1px solid rgba(220,20,60,0.6)',
+          color: isSimulating ? 'rgba(255,255,255,0.5)' : '#fff',
+          boxShadow: isSimulating ? 'none' : '0 0 16px rgba(220,20,60,0.4)',
+          letterSpacing: '0.1em',
+        }}
+      >
+        <Zap size={13} className={isSimulating ? 'status-blink' : ''} />
+        {isSimulating ? 'SIMULATING...' : 'SIMULATE ALERT'}
+      </button>
+    </header>
+  );
+}
