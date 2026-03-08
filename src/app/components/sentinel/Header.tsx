@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Shield, Bell, AlertTriangle, Zap } from 'lucide-react';
 import type { Alert } from '@/types/sentinel';
 
@@ -13,7 +14,13 @@ export function Header({ onSimulate, isSimulating, activeView, onViewChange, liv
   const activeAlerts = liveAlerts.filter((a) => a.active).length;
   const criticalAlerts = liveAlerts.filter((a) => a.severity === 'critical').length;
 
-  const now = new Date();
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const dateStr = now.toLocaleDateString('en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
