@@ -1,4 +1,4 @@
-import { Activity, Navigation, Cpu, Radio, Zap, Shield } from 'lucide-react';
+import { Activity, Navigation, Cpu, Zap, Shield } from 'lucide-react';
 import { useStats } from '@/hooks/useStats';
 
 export function StatsBar() {
@@ -7,7 +7,6 @@ export function StatsBar() {
   const activeCount = apiStats?.totalActive ?? 0;
   const missileCount = apiStats?.byType?.missile ?? 0;
   const droneCount = apiStats?.byType?.drone ?? 0;
-  const sirenCount = apiStats?.byType?.siren ?? 0;
   const criticalCount = apiStats?.bySeverity?.critical ?? 0;
   const totalAlerts = Object.values(apiStats?.byType ?? {}).reduce((sum, n) => sum + n, 0);
   const resolvedCount = totalAlerts - activeCount;
@@ -33,13 +32,6 @@ export function StatsBar() {
       value: droneCount,
       color: '#ffd700',
       pulse: droneCount > 0,
-    },
-    {
-      icon: <Radio size={13} />,
-      label: 'ACTIVE SIRENS',
-      value: sirenCount,
-      color: '#ff6600',
-      pulse: false,
     },
     {
       icon: <Zap size={13} />,
