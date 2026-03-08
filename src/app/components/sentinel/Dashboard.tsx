@@ -6,12 +6,16 @@ import { StatsBar } from './StatsBar';
 import { SimulationOverlay } from './SimulationOverlay';
 import { AlertsHistoryView } from './AlertsHistoryView';
 import { useAlerts } from '@/hooks/useAlerts';
+import { useHealth } from '@/hooks/useHealth';
+
+const APP_VERSION = __APP_VERSION__;
 
 export function Dashboard() {
   const [activeView, setActiveView] = useState<'dashboard' | 'alerts'>('dashboard');
   const [isSimulating, setIsSimulating] = useState(false);
 
   const { liveAlerts, loading: alertsLoading } = useAlerts();
+  const health = useHealth();
 
   const handleSimulate = () => {
     if (isSimulating) {
@@ -98,7 +102,7 @@ export function Dashboard() {
         }}
       >
         <div className="flex items-center gap-3">
-          <span className="font-mono text-[9px]" style={{ color: '#1e2d3d' }}>SENTINEL v2.4.1</span>
+          <span className="font-mono text-[9px]" style={{ color: '#1e2d3d' }}>SENTINEL v{APP_VERSION}</span>
           <span className="font-mono text-[9px]" style={{ color: '#1e2d3d' }}>|</span>
           <span className="font-mono text-[9px]" style={{ color: '#1e2d3d' }}>SOURCES: CENTCOM · IAEA · OSINT · ISW</span>
         </div>
@@ -107,13 +111,13 @@ export function Dashboard() {
             className="font-mono text-[9px]"
             style={{ color: '#4a5568' }}
           >
-            LATENCY: 42ms
+            LATENCY: {health.latencyMs !== null ? `${health.latencyMs}ms` : '—'}
           </span>
           <span
             className="font-mono text-[9px]"
-            style={{ color: '#00a86b' }}
+            style={{ color: health.status === 'ok' ? '#00a86b' : '#dc143c' }}
           >
-            ● SYSTEM OPERATIONAL
+            {health.status === 'ok' ? '● SYSTEM OPERATIONAL' : '● SYSTEM OFFLINE'}
           </span>
         </div>
       </div>
