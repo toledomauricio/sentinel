@@ -97,14 +97,14 @@ export function SimulationOverlay({ active, onDismiss }: SimulationOverlayProps)
             </span>
             <span className="font-mono text-[10px] text-white/60 hidden sm:inline">—</span>
             <span className="font-mono text-[10px] text-white/80 hidden sm:inline truncate">
-              Central Israel · Seek Shelter
+              Central Israel · Dan · Seek Shelter
             </span>
           </div>
 
           {/* Countdown */}
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="font-mono text-[9px] text-white/50 hidden md:inline">ETA</span>
-            <CompactCountdown initialSeconds={390} />
+            <CompactCountdown initialSeconds={90} />
           </div>
 
           {/* Controls */}

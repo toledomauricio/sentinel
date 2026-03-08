@@ -8,11 +8,11 @@ const ISRAEL_CENTER: L.LatLngExpression = [31.5, 34.8];
 const DEFAULT_ZOOM = 7.5;
 
 const SIMULATED_CITIES = [
-  { name: 'Tel Aviv', he: 'תל אביב', lat: 32.0853, lng: 34.7818, zone: 'Gush Dan', countdown: 90, primary: true },
-  { name: 'Rishon LeZion', he: 'ראשון לציון', lat: 31.9730, lng: 34.7925, zone: 'Gush Dan', countdown: 90 },
-  { name: 'Petah Tikva', he: 'פתח תקווה', lat: 32.0841, lng: 34.8878, zone: 'Gush Dan', countdown: 90 },
-  { name: 'Ashdod', he: 'אשדוד', lat: 31.8044, lng: 34.6553, zone: 'Shfelat Yehuda', countdown: 60 },
-  { name: 'Netanya', he: 'נתניה', lat: 32.3215, lng: 34.8532, zone: 'HaSharon', countdown: 90 },
+  { name: 'Tel Aviv - City Center', he: 'תל אביב - מרכז העיר', lat: 32.0852999, lng: 34.7817676, zone: 'Dan', countdown: 90, primary: true },
+  { name: 'Rishon LeZion - East', he: 'ראשון לציון - מזרח', lat: 31.9730015, lng: 34.7925013, zone: 'HaShfela', countdown: 90 },
+  { name: 'Petach Tikva', he: 'פתח תקווה', lat: 32.084041, lng: 34.887762, zone: 'Dan', countdown: 90 },
+  { name: 'Ashdod - Alef, Bet, Dalet, Heh', he: 'אשדוד - א,ב,ד,ה', lat: 31.804381, lng: 34.655314, zone: 'Lachish', countdown: 45 },
+  { name: 'Netanya - East', he: 'נתניה - מזרח', lat: 32.321458, lng: 34.853196, zone: 'Sharon', countdown: 90 },
 ];
 
 const SEVERITY_COLORS: Record<string, string> = {
@@ -278,7 +278,7 @@ export function TacticalMap({ isSimulating }: TacticalMapProps) {
                   <span style="font-size:9px;padding:1px 4px;border-radius:2px;background:${color}20;color:${color};border:1px solid ${color}40">CRITICAL</span>
                   <span style="font-size:8px;padding:1px 3px;border-radius:2px;background:#ffd70030;color:#ffd700;border:1px solid #ffd70050;margin-left:auto">⚡ SIMULATION</span>
                 </div>
-                <div style="font-size:10px;color:#94a3b8;margin-top:2px">Ballistic missile threat — seek immediate shelter</div>
+                <div style="font-size:10px;color:#94a3b8;margin-top:2px">Rocket/missile fire</div>
               </div>
             </div>
           </div>`;
