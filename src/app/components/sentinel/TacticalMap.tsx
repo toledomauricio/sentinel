@@ -7,6 +7,14 @@ import type { MapCityState } from '@/types/sentinel';
 const ISRAEL_CENTER: L.LatLngExpression = [31.5, 34.8];
 const DEFAULT_ZOOM = 7.5;
 
+const SIMULATED_CITIES = [
+  { name: 'Tel Aviv', he: 'תל אביב', lat: 32.0853, lng: 34.7818, zone: 'Gush Dan', countdown: 90, primary: true },
+  { name: 'Rishon LeZion', he: 'ראשון לציון', lat: 31.9730, lng: 34.7925, zone: 'Gush Dan', countdown: 90 },
+  { name: 'Petah Tikva', he: 'פתח תקווה', lat: 32.0841, lng: 34.8878, zone: 'Gush Dan', countdown: 90 },
+  { name: 'Ashdod', he: 'אשדוד', lat: 31.8044, lng: 34.6553, zone: 'Shfelat Yehuda', countdown: 60 },
+  { name: 'Netanya', he: 'נתניה', lat: 32.3215, lng: 34.8532, zone: 'HaSharon', countdown: 90 },
+];
+
 const SEVERITY_COLORS: Record<string, string> = {
   critical: '#dc143c',
   high: '#ff6600',
@@ -76,6 +84,8 @@ export function TacticalMap({ isSimulating }: TacticalMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<(L.CircleMarker | L.Marker)[]>([]);
+  const simMarkersRef = useRef<L.Marker[]>([]);
+  const prevAlertCityIdsRef = useRef<Set<number>>(new Set());
   const { mapState, loading, error } = useMapState();
 
   const activeAlertCount = useMemo(
@@ -120,20 +130,24 @@ export function TacticalMap({ isSimulating }: TacticalMapProps) {
     };
   }, []);
 
-  // Update city markers when mapState changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    // Remove old markers
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
-    // Add new markers
+    const currentAlertCityIds = new Set<number>();
+    let flyToTarget: { lat: number; lng: number; marker?: L.Marker } | null = null;
+
     mapState.forEach((cs) => {
       const severity = getHighestSeverity(cs);
       const isActive = cs.hasActiveAlert;
       const color = isActive && severity ? SEVERITY_COLORS[severity] : '#7dd3c8';
+
+      if (isActive) {
+        currentAlertCityIds.add(cs.city.id);
+      }
 
       if (isActive && severity) {
         // Pulsing HTML marker for active alerts
@@ -174,6 +188,14 @@ export function TacticalMap({ isSimulating }: TacticalMapProps) {
           offset: L.point(0, -5),
         });
         markersRef.current.push(marker);
+
+        // Track new critical/high alerts for fly-to (prioritize critical over high)
+        const isNewAlert = !prevAlertCityIdsRef.current.has(cs.city.id);
+        if (isNewAlert && (severity === 'critical' || severity === 'high')) {
+          if (!flyToTarget || severity === 'critical') {
+            flyToTarget = { lat: cs.city.lat, lng: cs.city.lng, marker };
+          }
+        }
       } else {
         // Static circle for inactive cities
         const marker = L.circleMarker([cs.city.lat, cs.city.lng], {
@@ -192,7 +214,93 @@ export function TacticalMap({ isSimulating }: TacticalMapProps) {
         markersRef.current.push(marker);
       }
     });
-  }, [mapState]);
+
+    if (flyToTarget && !isSimulating) {
+      map.flyTo([flyToTarget.lat, flyToTarget.lng], 11, { duration: 1.2 });
+      if (flyToTarget.marker) {
+        setTimeout(() => flyToTarget!.marker!.openPopup(), 1400);
+      }
+    }
+
+    prevAlertCityIdsRef.current = currentAlertCityIds;
+  }, [mapState, isSimulating]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    simMarkersRef.current.forEach((m) => m.remove());
+    simMarkersRef.current = [];
+
+    if (isSimulating) {
+      const color = SEVERITY_COLORS.critical;
+      const size = 16;
+      const pulseSize = 40;
+      const speed = '1s';
+
+      SIMULATED_CITIES.forEach((city, idx) => {
+        const icon = L.divIcon({
+          className: '',
+          iconSize: [pulseSize, pulseSize],
+          iconAnchor: [pulseSize / 2, pulseSize / 2],
+          popupAnchor: [0, -pulseSize / 2],
+          html: `
+            <div style="position:relative;width:${pulseSize}px;height:${pulseSize}px;display:flex;align-items:center;justify-content:center">
+              <div class="sentinel-pulse" style="
+                position:absolute;
+                width:${pulseSize}px;height:${pulseSize}px;
+                border-radius:50%;
+                background:${color};
+                opacity:0;
+                animation:sentinel-pulse-ring ${speed} ease-out infinite;
+                animation-delay:${idx * 0.2}s;
+              "></div>
+              <div style="
+                width:${size}px;height:${size}px;
+                border-radius:50%;
+                background:${color};
+                opacity:0.95;
+                box-shadow:0 0 ${size}px ${color}, 0 0 ${size * 2}px ${color}40;
+                position:relative;z-index:1;
+              "></div>
+            </div>`,
+        });
+
+        const popupContent = `
+          <div style="font-family:'JetBrains Mono',monospace;color:#e2e8f0;padding:4px">
+            <div style="font-size:13px;font-weight:700;margin-bottom:3px;color:${color}">${city.name}</div>
+            <div style="font-size:10px;color:#64748b;margin-bottom:2px">${city.he} · ${city.zone}</div>
+            <div style="font-size:10px;color:#4a5568;margin-bottom:8px">Shelter: ${city.countdown}s</div>
+            <div style="border-top:1px solid ${color}40;padding-top:6px">
+              <div style="margin-bottom:4px">
+                <div style="display:flex;gap:6px;align-items:center">
+                  <span style="color:${color};font-weight:700;text-transform:uppercase;letter-spacing:0.05em;font-size:10px">Missile</span>
+                  <span style="font-size:9px;padding:1px 4px;border-radius:2px;background:${color}20;color:${color};border:1px solid ${color}40">CRITICAL</span>
+                  <span style="font-size:8px;padding:1px 3px;border-radius:2px;background:#ffd70030;color:#ffd700;border:1px solid #ffd70050;margin-left:auto">⚡ SIMULATION</span>
+                </div>
+                <div style="font-size:10px;color:#94a3b8;margin-top:2px">Ballistic missile threat — seek immediate shelter</div>
+              </div>
+            </div>
+          </div>`;
+
+        const marker = L.marker([city.lat, city.lng], { icon }).addTo(map);
+        marker.bindPopup(popupContent, {
+          className: 'sentinel-popup',
+          maxWidth: 280,
+          offset: L.point(0, -5),
+        });
+        simMarkersRef.current.push(marker);
+
+        if (city.primary) {
+          setTimeout(() => marker.openPopup(), 1200);
+        }
+      });
+
+      map.flyTo([32.05, 34.78], 10, { duration: 1 });
+    } else {
+      map.flyTo(ISRAEL_CENTER, DEFAULT_ZOOM, { duration: 1 });
+    }
+  }, [isSimulating]);
 
   return (
     <div
