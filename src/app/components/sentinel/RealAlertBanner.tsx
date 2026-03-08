@@ -91,8 +91,9 @@ export function RealAlertBanner({ liveAlerts }: RealAlertBannerProps) {
     <>
       {/* Screen-edge glow */}
       <div
-        className="fixed inset-0 pointer-events-none z-40"
+        className="fixed inset-0 pointer-events-none"
         style={{
+          zIndex: 9998,
           boxShadow: `inset 0 0 40px 8px ${color}25`,
           border: `1px solid ${color}40`,
         }}
@@ -100,8 +101,8 @@ export function RealAlertBanner({ liveAlerts }: RealAlertBannerProps) {
 
       {/* Alert banner */}
       <div
-        className="fixed left-0 right-0 z-50"
-        style={{ top: '56px' }}
+        className="fixed left-0 right-0"
+        style={{ top: '56px', zIndex: 9999 }}
         role="alert"
         aria-live="assertive"
       >

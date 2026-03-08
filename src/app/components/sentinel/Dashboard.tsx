@@ -66,8 +66,8 @@ export function Dashboard() {
         >
           {activeView === 'dashboard' && (
             <div
-              className="flex-1 flex flex-col lg:flex-row gap-0 overflow-hidden"
-              style={{ height: 'calc(100dvh - 56px - 52px)' }}
+              className="flex flex-col lg:flex-row gap-0 overflow-hidden"
+              style={{ height: 'calc(100dvh - 56px - 52px)', flex: 'none' }}
             >
               {/* Map area */}
               <div className="flex-1 p-3 min-h-[400px] lg:min-h-0">

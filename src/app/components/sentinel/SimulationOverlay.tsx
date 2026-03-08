@@ -63,8 +63,9 @@ export function SimulationOverlay({ active, onDismiss }: SimulationOverlayProps)
     <>
       {/* Subtle screen-edge glow */}
       <div
-        className="fixed inset-0 pointer-events-none z-40"
+        className="fixed inset-0 pointer-events-none"
         style={{
+          zIndex: 9998,
           boxShadow: 'inset 0 0 40px 8px rgba(220,20,60,0.15)',
           border: '1px solid rgba(220,20,60,0.3)',
         }}
@@ -72,8 +73,8 @@ export function SimulationOverlay({ active, onDismiss }: SimulationOverlayProps)
 
       {/* Alert banner — persistent, non-blocking */}
       <div
-        className="fixed left-0 right-0 z-50"
-        style={{ top: '56px' }}
+        className="fixed left-0 right-0"
+        style={{ top: '56px', zIndex: 9999 }}
       >
         <div
           className="flex items-center gap-3 px-4 py-2.5"

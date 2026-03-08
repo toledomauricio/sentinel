@@ -92,6 +92,7 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
   const liveMarkersRef = useRef<L.Marker[]>([]);
   const simMarkersRef = useRef<L.Marker[]>([]);
   const prevAlertIdsRef = useRef<Set<string>>(new Set());
+  const wasSimulatingRef = useRef(false);
   const { mapState, loading, error } = useMapState();
 
   const activeAlertCount = useMemo(() => {
@@ -100,42 +101,66 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
     return Math.max(fromMap, fromLive);
   }, [mapState, liveAlerts]);
 
-  // Initialize Leaflet map
+  // Initialize Leaflet map — deferred until container has real dimensions
   useEffect(() => {
-    if (!mapContainerRef.current || mapRef.current) return;
+    const container = mapContainerRef.current;
+    if (!container) return;
 
-    const map = L.map(mapContainerRef.current, {
-      center: ISRAEL_CENTER,
-      zoom: DEFAULT_ZOOM,
-      minZoom: 6,
-      maxZoom: 14,
-      maxBounds: ISRAEL_BOUNDS,
-      maxBoundsViscosity: 1.0,
-      zoomControl: false,
-      attributionControl: false,
+    let map: L.Map | null = null;
+    let resizeOb: ResizeObserver | null = null;
+
+    function createMap() {
+      if (map || mapRef.current) return;
+
+      map = L.map(container, {
+        center: ISRAEL_CENTER,
+        zoom: DEFAULT_ZOOM,
+        minZoom: 7,
+        maxZoom: 14,
+        zoomControl: false,
+        attributionControl: false,
+      });
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd',
+        maxZoom: 19,
+      }).addTo(map);
+
+      L.control.zoom({ position: 'topright' }).addTo(map);
+
+      mapRef.current = map;
+    }
+
+    // Wait for container to have dimensions, then create the map
+    resizeOb = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (!rect) return;
+
+      if (rect.width > 0 && rect.height > 0 && !mapRef.current) {
+        createMap();
+      }
+
+      if (mapRef.current) {
+        const center = mapRef.current.getCenter();
+        const zoom = mapRef.current.getZoom();
+        mapRef.current.invalidateSize({ animate: false });
+        mapRef.current.setView(center, zoom, { animate: false });
+      }
     });
+    resizeOb.observe(container);
 
-    // CARTO Dark Matter (no labels) — dark tactical base
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd',
-      maxZoom: 19,
-    }).addTo(map);
-
-    // Zoom control in top-right
-    L.control.zoom({ position: 'topright' }).addTo(map);
-
-    mapRef.current = map;
-
-    // Handle resize when container changes
-    const ro = new ResizeObserver(() => {
-      map.invalidateSize();
-    });
-    ro.observe(mapContainerRef.current);
+    // Fallback: if ResizeObserver didn't fire yet but container is already sized
+    if (container.clientWidth > 0 && container.clientHeight > 0) {
+      createMap();
+    }
 
     return () => {
-      ro.disconnect();
-      map.remove();
-      mapRef.current = null;
+      resizeOb?.disconnect();
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+      map = null;
     };
   }, []);
 
@@ -210,53 +235,8 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
     });
   }, [mapState]);
 
-  // Fly-to logic — driven by liveAlerts
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || isSimulating) return;
-
-    const activeAlerts = liveAlerts.filter((a: any) => a.active && a.lat && (a.lon || a.lng));
-    const currentIds = new Set(activeAlerts.map((a: any) => a._id));
-
-    // All alerts cleared — return to default view
-    if (activeAlerts.length === 0 && prevAlertIdsRef.current.size > 0) {
-      map.flyTo(ISRAEL_CENTER, DEFAULT_ZOOM, { duration: 1.2 });
-      prevAlertIdsRef.current = currentIds;
-      return;
-    }
-
-    const newAlerts = activeAlerts.filter((a: any) => !prevAlertIdsRef.current.has(a._id));
-
-    if (newAlerts.length > 0) {
-      if (activeAlerts.length === 1) {
-        const a = activeAlerts[0];
-        const lat = a.lat;
-        const lng = a.lon ?? a.lng;
-        if (isValidIsraelCoord(lat, lng)) {
-          map.flyTo([lat, lng], 9, { duration: 1.2 });
-          setTimeout(() => {
-            let closest: L.Marker | null = null;
-            let dist = Infinity;
-            [...markersRef.current, ...liveMarkersRef.current].forEach((m) => {
-              if (m instanceof L.Marker) {
-                const p = m.getLatLng();
-                const d = Math.abs(p.lat - lat) + Math.abs(p.lng - lng);
-                if (d < dist) { dist = d; closest = m; }
-              }
-            });
-            if (closest && dist < 0.1) (closest as L.Marker).openPopup();
-          }, 1400);
-        } else {
-          map.flyTo(ISRAEL_CENTER, DEFAULT_ZOOM, { duration: 1.2 });
-        }
-      } else {
-        // Multiple alerts — always show full Israel view
-        map.flyTo(ISRAEL_CENTER, DEFAULT_ZOOM, { duration: 1.2 });
-      }
-    }
-
-    prevAlertIdsRef.current = currentIds;
-  }, [liveAlerts, isSimulating]);
+  // No automatic fly-to for live alerts — map stays at Israel center,
+  // markers and banner show alert info. User is free to navigate.
 
   useEffect(() => {
     const map = mapRef.current;
@@ -407,9 +387,11 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
         }
       });
 
-      map.flyTo([32.05, 34.78], 9, { duration: 1 });
-    } else {
-      map.flyTo(ISRAEL_CENTER, DEFAULT_ZOOM, { duration: 1 });
+      map.setView([32.05, 34.78], 9);
+      wasSimulatingRef.current = true;
+    } else if (wasSimulatingRef.current) {
+      wasSimulatingRef.current = false;
+      map.setView(ISRAEL_CENTER, DEFAULT_ZOOM);
     }
   }, [isSimulating]);
 
@@ -454,7 +436,7 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
       </div>
 
       {/* Map container */}
-      <div className="flex-1 relative" style={{ minHeight: '400px' }}>
+      <div className="flex-1 relative overflow-hidden" style={{ minHeight: 0 }}>
         <div
           ref={mapContainerRef}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}

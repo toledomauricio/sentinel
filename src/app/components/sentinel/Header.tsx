@@ -30,8 +30,9 @@ export function Header({ onSimulate, isSimulating, activeView, onViewChange, liv
         background: 'linear-gradient(180deg, #060a0e 0%, #0a0f16 100%)',
         borderBottom: '1px solid rgba(220,20,60,0.25)',
         boxShadow: '0 2px 20px rgba(220,20,60,0.12), 0 1px 0 rgba(220,20,60,0.15)',
+        zIndex: 9999,
       }}
-      className="fixed top-0 left-0 right-0 z-50 h-14 flex items-center px-4 gap-4"
+      className="fixed top-0 left-0 right-0 h-14 flex items-center px-4 gap-4"
     >
       {/* Logo */}
       <div className="flex items-center gap-2.5 shrink-0">
