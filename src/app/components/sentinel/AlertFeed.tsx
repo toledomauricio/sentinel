@@ -196,12 +196,17 @@ export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedPr
   const [filter, setFilter] = useState<'all' | 'active'>('all');
   const [newAlertIds, setNewAlertIds] = useState<string[]>([]);
 
-  // Sync with incoming live alerts
   useEffect(() => {
-    setAlerts(liveAlerts);
-  }, [liveAlerts]);
+    if (simulationActive) {
+      setAlerts((prev) => {
+        const simAlerts = prev.filter((a) => a._id.startsWith('sim_'));
+        return [...simAlerts, ...liveAlerts];
+      });
+    } else {
+      setAlerts(liveAlerts);
+    }
+  }, [liveAlerts, simulationActive]);
 
-  // Simulate new incoming alerts (local simulation mode)
   useEffect(() => {
     if (!simulationActive) return;
     const timeout = setTimeout(() => {
