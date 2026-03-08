@@ -6,6 +6,11 @@ import type { MapCityState } from '@/types/sentinel';
 
 const ISRAEL_CENTER: L.LatLngExpression = [31.5, 34.8];
 const DEFAULT_ZOOM = 7.5;
+const ISRAEL_BOUNDS = L.latLngBounds([28, 33], [34.5, 37]);
+
+function isValidIsraelCoord(lat: number, lon: number): boolean {
+  return lat >= 29 && lat <= 34 && lon >= 33.5 && lon <= 36.5;
+}
 
 const SIMULATED_CITIES = [
   { name: 'Tel Aviv - City Center', he: 'תל אביב - מרכז העיר', lat: 32.0852999, lng: 34.7817676, zone: 'Dan', countdown: 90, primary: true },
@@ -80,18 +85,20 @@ interface TacticalMapProps {
   liveAlerts?: any[];
 }
 
-export function TacticalMap({ isSimulating }: TacticalMapProps) {
+export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<(L.CircleMarker | L.Marker)[]>([]);
+  const liveMarkersRef = useRef<L.Marker[]>([]);
   const simMarkersRef = useRef<L.Marker[]>([]);
-  const prevAlertCityIdsRef = useRef<Set<number>>(new Set());
+  const prevAlertIdsRef = useRef<Set<string>>(new Set());
   const { mapState, loading, error } = useMapState();
 
-  const activeAlertCount = useMemo(
-    () => mapState.filter((cs) => cs.hasActiveAlert).length,
-    [mapState],
-  );
+  const activeAlertCount = useMemo(() => {
+    const fromMap = mapState.filter((cs) => cs.hasActiveAlert).length;
+    const fromLive = liveAlerts.filter((a: any) => a.active).length;
+    return Math.max(fromMap, fromLive);
+  }, [mapState, liveAlerts]);
 
   // Initialize Leaflet map
   useEffect(() => {
@@ -102,6 +109,8 @@ export function TacticalMap({ isSimulating }: TacticalMapProps) {
       zoom: DEFAULT_ZOOM,
       minZoom: 6,
       maxZoom: 14,
+      maxBounds: ISRAEL_BOUNDS,
+      maxBoundsViscosity: 1.0,
       zoomControl: false,
       attributionControl: false,
     });
@@ -137,17 +146,10 @@ export function TacticalMap({ isSimulating }: TacticalMapProps) {
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
-    const currentAlertCityIds = new Set<number>();
-    let flyToTarget: { lat: number; lng: number; marker?: L.Marker } | null = null;
-
     mapState.forEach((cs) => {
       const severity = getHighestSeverity(cs);
       const isActive = cs.hasActiveAlert;
       const color = isActive && severity ? SEVERITY_COLORS[severity] : '#7dd3c8';
-
-      if (isActive) {
-        currentAlertCityIds.add(cs.city.id);
-      }
 
       if (isActive && severity) {
         // Pulsing HTML marker for active alerts
@@ -188,14 +190,6 @@ export function TacticalMap({ isSimulating }: TacticalMapProps) {
           offset: L.point(0, -5),
         });
         markersRef.current.push(marker);
-
-        // Track new critical/high alerts for fly-to (prioritize critical over high)
-        const isNewAlert = !prevAlertCityIdsRef.current.has(cs.city.id);
-        if (isNewAlert && (severity === 'critical' || severity === 'high')) {
-          if (!flyToTarget || severity === 'critical') {
-            flyToTarget = { lat: cs.city.lat, lng: cs.city.lng, marker };
-          }
-        }
       } else {
         // Static circle for inactive cities
         const marker = L.circleMarker([cs.city.lat, cs.city.lng], {
@@ -214,16 +208,133 @@ export function TacticalMap({ isSimulating }: TacticalMapProps) {
         markersRef.current.push(marker);
       }
     });
+  }, [mapState]);
 
-    if (flyToTarget && !isSimulating) {
-      map.flyTo([flyToTarget.lat, flyToTarget.lng], 11, { duration: 1.2 });
-      if (flyToTarget.marker) {
-        setTimeout(() => flyToTarget!.marker!.openPopup(), 1400);
+  // Fly-to logic — driven by liveAlerts
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || isSimulating) return;
+
+    const activeAlerts = liveAlerts.filter((a: any) => a.active && a.lat && (a.lon || a.lng));
+    const currentIds = new Set(activeAlerts.map((a: any) => a._id));
+
+    // All alerts cleared — return to default view
+    if (activeAlerts.length === 0 && prevAlertIdsRef.current.size > 0) {
+      map.flyTo(ISRAEL_CENTER, DEFAULT_ZOOM, { duration: 1.2 });
+      prevAlertIdsRef.current = currentIds;
+      return;
+    }
+
+    const newAlerts = activeAlerts.filter((a: any) => !prevAlertIdsRef.current.has(a._id));
+
+    if (newAlerts.length > 0) {
+      if (activeAlerts.length === 1) {
+        const a = activeAlerts[0];
+        const lat = a.lat;
+        const lng = a.lon ?? a.lng;
+        if (isValidIsraelCoord(lat, lng)) {
+          map.flyTo([lat, lng], 9, { duration: 1.2 });
+          setTimeout(() => {
+            let closest: L.Marker | null = null;
+            let dist = Infinity;
+            [...markersRef.current, ...liveMarkersRef.current].forEach((m) => {
+              if (m instanceof L.Marker) {
+                const p = m.getLatLng();
+                const d = Math.abs(p.lat - lat) + Math.abs(p.lng - lng);
+                if (d < dist) { dist = d; closest = m; }
+              }
+            });
+            if (closest && dist < 0.1) (closest as L.Marker).openPopup();
+          }, 1400);
+        } else {
+          map.flyTo(ISRAEL_CENTER, DEFAULT_ZOOM, { duration: 1.2 });
+        }
+      } else {
+        // Multiple alerts — always show full Israel view
+        map.flyTo(ISRAEL_CENTER, DEFAULT_ZOOM, { duration: 1.2 });
       }
     }
 
-    prevAlertCityIdsRef.current = currentAlertCityIds;
-  }, [mapState, isSimulating]);
+    prevAlertIdsRef.current = currentIds;
+  }, [liveAlerts, isSimulating]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    liveMarkersRef.current.forEach((m) => m.remove());
+    liveMarkersRef.current = [];
+
+    if (isSimulating) return;
+
+    const activeCityCoords = new Set(
+      mapState.filter((cs) => cs.hasActiveAlert).map((cs) => `${cs.city.lat.toFixed(3)},${cs.city.lng.toFixed(3)}`)
+    );
+
+    const activeAlerts = liveAlerts.filter((a: any) => a.active && a.lat && (a.lon || a.lng));
+
+    activeAlerts.forEach((alert: any) => {
+      const lat = alert.lat;
+      const lng = alert.lon ?? alert.lng;
+      const coordKey = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+
+      if (activeCityCoords.has(coordKey)) return;
+
+      const severity = alert.severity ?? 'moderate';
+      const color = SEVERITY_COLORS[severity] ?? '#ffd700';
+      const size = severity === 'critical' ? 16 : severity === 'high' ? 13 : 10;
+      const pulseSize = severity === 'critical' ? 40 : severity === 'high' ? 32 : 24;
+      const speed = severity === 'critical' ? '1s' : severity === 'high' ? '1.5s' : '2s';
+
+      const icon = L.divIcon({
+        className: '',
+        iconSize: [pulseSize, pulseSize],
+        iconAnchor: [pulseSize / 2, pulseSize / 2],
+        popupAnchor: [0, -pulseSize / 2],
+        html: `
+          <div style="position:relative;width:${pulseSize}px;height:${pulseSize}px;display:flex;align-items:center;justify-content:center">
+            <div class="sentinel-pulse" style="
+              position:absolute;
+              width:${pulseSize}px;height:${pulseSize}px;
+              border-radius:50%;
+              background:${color};
+              opacity:0;
+              animation:sentinel-pulse-ring ${speed} ease-out infinite;
+            "></div>
+            <div style="
+              width:${size}px;height:${size}px;
+              border-radius:50%;
+              background:${color};
+              opacity:0.95;
+              box-shadow:0 0 ${size}px ${color}, 0 0 ${size * 2}px ${color}40;
+              position:relative;z-index:1;
+            "></div>
+          </div>`,
+      });
+
+      const popupContent = `
+        <div style="font-family:'JetBrains Mono',monospace;color:#e2e8f0;padding:4px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:3px;color:${color}">${alert.city}</div>
+          <div style="font-size:10px;color:#64748b;margin-bottom:2px">${alert.cityHe ?? ''} · ${alert.region ?? ''}</div>
+          <div style="border-top:1px solid ${color}40;padding-top:6px;margin-top:4px">
+            <div style="display:flex;gap:6px;align-items:center">
+              <span style="color:${color};font-weight:700;text-transform:uppercase;letter-spacing:0.05em;font-size:10px">${alert.type}</span>
+              <span style="font-size:9px;padding:1px 4px;border-radius:2px;background:${color}20;color:${color};border:1px solid ${color}40">${severity.toUpperCase()}</span>
+            </div>
+            <div style="font-size:10px;color:#94a3b8;margin-top:2px">${alert.description ?? ''}</div>
+            ${alert.estimatedImpact ? `<div style="font-size:9px;color:#ff6600;margin-top:2px">ETA: ${alert.estimatedImpact}</div>` : ''}
+          </div>
+        </div>`;
+
+      const marker = L.marker([lat, lng], { icon }).addTo(map);
+      marker.bindPopup(popupContent, {
+        className: 'sentinel-popup',
+        maxWidth: 280,
+        offset: L.point(0, -5),
+      });
+      liveMarkersRef.current.push(marker);
+    });
+  }, [liveAlerts, mapState, isSimulating]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -296,7 +407,7 @@ export function TacticalMap({ isSimulating }: TacticalMapProps) {
         }
       });
 
-      map.flyTo([32.05, 34.78], 10, { duration: 1 });
+      map.flyTo([32.05, 34.78], 9, { duration: 1 });
     } else {
       map.flyTo(ISRAEL_CENTER, DEFAULT_ZOOM, { duration: 1 });
     }

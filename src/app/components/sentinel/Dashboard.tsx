@@ -4,6 +4,7 @@ import { TacticalMap } from './TacticalMap';
 import { AlertFeed } from './AlertFeed';
 import { StatsBar } from './StatsBar';
 import { SimulationOverlay } from './SimulationOverlay';
+import { RealAlertBanner } from './RealAlertBanner';
 import { AlertsHistoryView } from './AlertsHistoryView';
 import { useAlerts } from '@/hooks/useAlerts';
 import { useHealth } from '@/hooks/useHealth';
@@ -38,8 +39,11 @@ export function Dashboard() {
         position: 'relative',
       }}
     >
-      {/* Simulation overlay (handles banner, modal, audio, border effects) */}
+      {/* Simulation overlay */}
       <SimulationOverlay active={isSimulating} onDismiss={handleDismissSimulation} />
+
+      {/* Real alert banner (only when not simulating) */}
+      {!isSimulating && <RealAlertBanner liveAlerts={liveAlerts} />}
 
       {/* Fixed header */}
       <Header
