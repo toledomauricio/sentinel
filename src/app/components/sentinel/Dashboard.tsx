@@ -102,9 +102,9 @@ export function Dashboard() {
         }}
       >
         <div className="flex items-center gap-3">
-          <span className="font-mono text-[9px]" style={{ color: '#1e2d3d' }}>SENTINEL v{APP_VERSION}</span>
-          <span className="font-mono text-[9px]" style={{ color: '#1e2d3d' }}>|</span>
-          <span className="font-mono text-[9px]" style={{ color: '#1e2d3d' }}>SOURCES: CENTCOM · IAEA · OSINT · ISW</span>
+          <span className="font-mono text-[9px]" style={{ color: '#64748b' }}>SENTINEL v{APP_VERSION}</span>
+          <span className="font-mono text-[9px]" style={{ color: '#64748b' }}>|</span>
+          <span className="font-mono text-[9px]" style={{ color: '#64748b' }}>SOURCE: TZOFAR AND SELF API SERVICES</span>
         </div>
         <div className="flex items-center gap-3">
           <span

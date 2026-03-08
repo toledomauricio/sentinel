@@ -327,8 +327,8 @@ export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedPr
         style={{ borderTop: '1px solid rgba(30,34,46,0.8)', background: 'rgba(220,20,60,0.02)' }}
       >
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[9px]" style={{ color: '#4a5568' }}>
-            SOURCE: CENTCOM · IAEA · OSINT
+          <span className="font-mono text-[9px]" style={{ color: '#718096' }}>
+            SOURCE: TZOFAR AND SELF API SERVICES
           </span>
           <span className="font-mono text-[9px]" style={{ color: '#00a86b' }}>
             ↺ LIVE
