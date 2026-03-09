@@ -5,8 +5,8 @@ import type { Alert } from '@/types/sentinel';
 interface HeaderProps {
   onSimulate: () => void;
   isSimulating: boolean;
-  activeView: 'dashboard' | 'alerts';
-  onViewChange: (v: 'dashboard' | 'alerts') => void;
+  activeView: 'dashboard' | 'news' | 'alerts';
+  onViewChange: (v: 'dashboard' | 'news' | 'alerts') => void;
   liveAlerts: Alert[];
 }
 
@@ -64,8 +64,8 @@ export function Header({ onSimulate, isSimulating, activeView, onViewChange, liv
 
       {/* Nav */}
       <nav className="hidden md:flex items-center gap-1 ml-4">
-        {(['dashboard', 'alerts'] as const).map((view) => {
-          const labels: Record<string, string> = { dashboard: 'DASHBOARD', alerts: 'HISTORY' };
+        {(['dashboard', 'news', 'alerts'] as const).map((view) => {
+          const labels: Record<string, string> = { dashboard: 'DASHBOARD', news: 'NEWS', alerts: 'HISTORY' };
           const isActive = activeView === view;
           return (
             <button

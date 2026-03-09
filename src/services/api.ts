@@ -6,6 +6,7 @@ import type {
   City,
   HealthResponse,
   MapCityState,
+  NewsArticle,
 } from '@/types/sentinel';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
@@ -44,5 +45,9 @@ export const sentinelApi = {
 
   map: {
     state: () => fetchJSON<MapCityState[]>('/map/state'),
+  },
+
+  news: {
+    list: (limit = 50) => fetchJSON<NewsArticle[]>(`/news?limit=${limit}`),
   },
 };

@@ -6,17 +6,20 @@ import { StatsBar } from './StatsBar';
 import { SimulationOverlay } from './SimulationOverlay';
 import { RealAlertBanner } from './RealAlertBanner';
 import { AlertsHistoryView } from './AlertsHistoryView';
+import { NewsSection } from './NewsSection';
 import { useAlerts } from '@/hooks/useAlerts';
 import { useHealth } from '@/hooks/useHealth';
+import { useNews } from '@/hooks/useNews';
 
 const APP_VERSION = __APP_VERSION__;
 
 export function Dashboard() {
-  const [activeView, setActiveView] = useState<'dashboard' | 'alerts'>('dashboard');
+  const [activeView, setActiveView] = useState<'dashboard' | 'news' | 'alerts'>('dashboard');
   const [isSimulating, setIsSimulating] = useState(false);
 
   const { liveAlerts, loading: alertsLoading } = useAlerts();
   const health = useHealth();
+  const { articles, loading: newsLoading } = useNews();
 
   const handleSimulate = () => {
     if (isSimulating) {
@@ -85,6 +88,15 @@ export function Dashboard() {
           )}
 
           {/* News tab disabled — no API endpoint yet */}
+
+          {activeView === 'news' && (
+            <div
+              className="flex-1 overflow-hidden"
+              style={{ height: 'calc(100dvh - 56px - 52px)' }}
+            >
+              <NewsSection articles={articles} loading={newsLoading} />
+            </div>
+          )}
 
           {activeView === 'alerts' && (
             <div
