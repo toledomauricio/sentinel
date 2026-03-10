@@ -403,7 +403,7 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
 
   return (
     <div
-      className="flex flex-col h-full rounded-lg overflow-hidden"
+      className="flex flex-col h-full rounded-lg overflow-hidden isolate"
       style={{
         background: '#060a0e',
         border: isSimulating ? '1px solid rgba(220,20,60,0.5)' : '1px solid rgba(220,20,60,0.15)',
