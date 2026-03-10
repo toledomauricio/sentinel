@@ -282,6 +282,41 @@ body {
   color: #dc143c !important;
 }
 
+/* Fullscreen control styling */
+.leaflet-control-fullscreen {
+  margin-top: 6px !important;
+}
+
+.leaflet-control-fullscreen a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 30px !important;
+  height: 30px !important;
+  background: rgba(6, 10, 14, 0.85) !important;
+  color: #7dd3c8 !important;
+  border: 1px solid rgba(220, 20, 60, 0.2) !important;
+  cursor: pointer !important;
+  transition: background 0.15s, color 0.15s !important;
+  line-height: 1 !important;
+}
+
+.leaflet-control-fullscreen a:hover {
+  background: rgba(220, 20, 60, 0.15) !important;
+  color: #dc143c !important;
+}
+
+/* CSS fullscreen fallback (iOS Safari) */
+.sentinel-fullscreen-fallback {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 9999 !important;
+  border-radius: 0 !important;
+}
+
 /* Popup styling */
 .sentinel-popup .leaflet-popup-content-wrapper {
   background: #0d1117 !important;
@@ -322,6 +357,17 @@ body {
     height: 44px !important;
     line-height: 44px !important;
     font-size: 20px !important;
+  }
+
+  /* Fullscreen control: 44px minimum touch target */
+  .leaflet-control-fullscreen a {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .leaflet-control-fullscreen a svg {
+    width: 18px !important;
+    height: 18px !important;
   }
 
   /* Popup padding for comfortable touch reading */
@@ -376,6 +422,11 @@ html {
     height: 44px !important;
     line-height: 44px !important;
     font-size: 20px !important;
+  }
+
+  .leaflet-control-fullscreen a {
+    width: 44px !important;
+    height: 44px !important;
   }
 
   /* Thinner scrollbar on mobile */

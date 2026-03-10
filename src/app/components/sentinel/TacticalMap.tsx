@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo } from 'react';
+import { useEffect, useRef, useMemo, useCallback } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useMapState } from '@/hooks/useMapState';
@@ -8,6 +8,14 @@ import type { MapCityState } from '@/types/sentinel';
 const ISRAEL_CENTER: L.LatLngExpression = [31.5, 34.8];
 const DEFAULT_ZOOM = 7.5;
 const ISRAEL_BOUNDS = L.latLngBounds([28, 33], [34.5, 37]);
+
+const EXPAND_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
+const COLLAPSE_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
+
+const FULLSCREEN_API_AVAILABLE = !!(
+  document.documentElement.requestFullscreen ||
+  (document.documentElement as any).webkitRequestFullscreen
+);
 
 function isValidIsraelCoord(lat: number, lon: number): boolean {
   return lat >= 29 && lat <= 34 && lon >= 33.5 && lon <= 36.5;
@@ -88,14 +96,47 @@ interface TacticalMapProps {
 
 export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapAreaRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<(L.CircleMarker | L.Marker)[]>([]);
   const liveMarkersRef = useRef<L.Marker[]>([]);
   const simMarkersRef = useRef<L.Marker[]>([]);
   const prevAlertIdsRef = useRef<Set<string>>(new Set());
   const wasSimulatingRef = useRef(false);
+  const fullscreenBtnRef = useRef<HTMLElement | null>(null);
   const { mapState, loading, error } = useMapState();
   const isMobile = useIsMobile();
+
+  const isFullscreen = useCallback((): boolean => {
+    return !!(document.fullscreenElement || (document as any).webkitFullscreenElement);
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    const target = mapAreaRef.current;
+    if (!target) return;
+
+    if (isFullscreen()) {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      } else if ((document as any).webkitExitFullscreen) {
+        (document as any).webkitExitFullscreen();
+      }
+    } else if (FULLSCREEN_API_AVAILABLE) {
+      if (target.requestFullscreen) {
+        target.requestFullscreen();
+      } else if ((target as any).webkitRequestFullscreen) {
+        (target as any).webkitRequestFullscreen();
+      }
+    } else {
+      // CSS fallback for browsers without Fullscreen API (e.g. iOS Safari)
+      target.classList.toggle('sentinel-fullscreen-fallback');
+      setTimeout(() => mapRef.current?.invalidateSize(), 100);
+      if (fullscreenBtnRef.current) {
+        fullscreenBtnRef.current.innerHTML = target.classList.contains('sentinel-fullscreen-fallback')
+          ? COLLAPSE_ICON : EXPAND_ICON;
+      }
+    }
+  }, [isFullscreen]);
 
   const activeAlertCount = useMemo(() => {
     const fromMap = mapState.filter((cs) => cs.hasActiveAlert).length;
@@ -128,7 +169,31 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
         maxZoom: 19,
       }).addTo(map);
 
-      L.control.zoom({ position: 'topright' }).addTo(map);
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+      // Custom fullscreen control
+      const FullscreenControl = L.Control.extend({
+        options: { position: 'bottomright' as L.ControlPosition },
+        onAdd() {
+          const container = L.DomUtil.create('div', 'leaflet-control-fullscreen leaflet-bar leaflet-control');
+          const btn = L.DomUtil.create('a', '', container) as HTMLAnchorElement;
+          btn.innerHTML = EXPAND_ICON;
+          btn.title = 'Toggle fullscreen';
+          btn.href = '#';
+          btn.role = 'button';
+          btn.setAttribute('aria-label', 'Toggle fullscreen');
+          fullscreenBtnRef.current = btn;
+
+          L.DomEvent.disableClickPropagation(container);
+          L.DomEvent.on(btn, 'click', (e) => {
+            L.DomEvent.preventDefault(e);
+            toggleFullscreen();
+          });
+
+          return container;
+        },
+      });
+      new FullscreenControl().addTo(map);
 
       mapRef.current = map;
     }
@@ -151,7 +216,6 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
     });
     resizeOb.observe(container);
 
-    // Fallback: if ResizeObserver didn't fire yet but container is already sized
     if (container.clientWidth > 0 && container.clientHeight > 0) {
       createMap();
     }
@@ -163,6 +227,23 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
         mapRef.current = null;
       }
       map = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      const isFull = !!(document.fullscreenElement || (document as any).webkitFullscreenElement);
+      if (fullscreenBtnRef.current) {
+        fullscreenBtnRef.current.innerHTML = isFull ? COLLAPSE_ICON : EXPAND_ICON;
+      }
+      setTimeout(() => mapRef.current?.invalidateSize(), 100);
+    };
+
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
     };
   }, []);
 
@@ -442,7 +523,7 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
       </div>
 
       {/* Map container */}
-      <div className="flex-1 relative overflow-hidden" style={{ minHeight: 0 }}>
+      <div ref={mapAreaRef} className="flex-1 relative overflow-hidden" style={{ minHeight: 0, background: '#060a0e' }}>
         <div
           ref={mapContainerRef}
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
