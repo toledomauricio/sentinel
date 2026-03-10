@@ -35,9 +35,8 @@ export function Dashboard() {
 
   return (
     <div
-      className="flex flex-col"
+      className="flex flex-col h-dvh"
       style={{
-        minHeight: '100dvh',
         background: '#060a0e',
         position: 'relative',
       }}
@@ -58,29 +57,24 @@ export function Dashboard() {
       />
 
       {/* Content below header */}
-      <div className="flex flex-col flex-1 pt-14">
+      <div className="flex flex-col flex-1 min-h-0 pt-14">
         {/* Stats bar */}
         <StatsBar />
 
         {/* Main content area */}
-        <div
-          className="flex-1 flex flex-col"
-          style={{ minHeight: 0 }}
-        >
+        <div className="flex-1 flex flex-col min-h-0">
           {activeView === 'dashboard' && (
             <div
-              className="flex flex-col lg:flex-row gap-0 overflow-hidden"
-              style={{ height: 'calc(100dvh - 56px - 52px)', flex: 'none' }}
+              className="flex flex-col lg:flex-row gap-2 lg:gap-0 flex-1 min-h-0 overflow-y-auto lg:overflow-hidden"
             >
               {/* Map area */}
-              <div className="flex-1 p-3 min-h-[400px] lg:min-h-0">
+              <div className="h-[55vh] shrink-0 lg:h-auto lg:flex-1 p-3 min-h-[250px] lg:min-h-[400px]">
                 <TacticalMap isSimulating={isSimulating} liveAlerts={liveAlerts} />
               </div>
 
               {/* Alert feed sidebar */}
               <div
-                className="w-full lg:w-80 xl:w-96 shrink-0 p-3 pt-0 lg:pt-3 lg:pl-0"
-                style={{ minHeight: '300px' }}
+                className="w-full lg:w-80 xl:w-96 shrink-0 p-3 pt-0 lg:pt-3 lg:pl-0 min-h-[250px] lg:min-h-[300px]"
               >
                 <AlertFeed simulationActive={isSimulating} liveAlerts={liveAlerts} loading={alertsLoading} />
               </div>
@@ -90,19 +84,13 @@ export function Dashboard() {
           {/* News tab disabled — no API endpoint yet */}
 
           {activeView === 'news' && (
-            <div
-              className="flex-1 overflow-hidden"
-              style={{ height: 'calc(100dvh - 56px - 52px)' }}
-            >
+            <div className="flex-1 min-h-0 overflow-y-auto">
               <NewsSection articles={articles} loading={newsLoading} />
             </div>
           )}
 
           {activeView === 'alerts' && (
-            <div
-              className="flex-1 overflow-hidden"
-              style={{ height: 'calc(100dvh - 56px - 52px)' }}
-            >
+            <div className="flex-1 min-h-0 overflow-y-auto">
               <AlertsHistoryView />
             </div>
           )}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useMapState } from '@/hooks/useMapState';
+import { useIsMobile } from '@/app/components/ui/use-mobile';
 import type { MapCityState } from '@/types/sentinel';
 
 const ISRAEL_CENTER: L.LatLngExpression = [31.5, 34.8];
@@ -94,6 +95,7 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
   const prevAlertIdsRef = useRef<Set<string>>(new Set());
   const wasSimulatingRef = useRef(false);
   const { mapState, loading, error } = useMapState();
+  const isMobile = useIsMobile();
 
   const activeAlertCount = useMemo(() => {
     const fromMap = mapState.filter((cs) => cs.hasActiveAlert).length;
@@ -171,6 +173,8 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
+    const mobileScale = isMobile ? 1.5 : 1;
+
     mapState.forEach((cs) => {
       const severity = getHighestSeverity(cs);
       const isActive = cs.hasActiveAlert;
@@ -178,8 +182,10 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
 
       if (isActive && severity) {
         // Pulsing HTML marker for active alerts
-        const size = severity === 'critical' ? 16 : severity === 'high' ? 13 : 10;
-        const pulseSize = severity === 'critical' ? 40 : severity === 'high' ? 32 : 24;
+        const baseSize = severity === 'critical' ? 16 : severity === 'high' ? 13 : 10;
+        const basePulseSize = severity === 'critical' ? 40 : severity === 'high' ? 32 : 24;
+        const size = Math.round(baseSize * mobileScale);
+        const pulseSize = Math.round(basePulseSize * mobileScale);
         const speed = severity === 'critical' ? '1s' : severity === 'high' ? '1.5s' : '2s';
 
         const icon = L.divIcon({
@@ -216,9 +222,9 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
         });
         markersRef.current.push(marker);
       } else {
-        // Static circle for inactive cities
+        // Static circle for inactive cities — larger on mobile for touch
         const marker = L.circleMarker([cs.city.lat, cs.city.lng], {
-          radius: 3.5,
+          radius: isMobile ? 7 : 3.5,
           color: '#7dd3c8',
           weight: 0.5,
           fillColor: '#7dd3c8',
@@ -233,7 +239,7 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
         markersRef.current.push(marker);
       }
     });
-  }, [mapState]);
+  }, [mapState, isMobile]);
 
   // No automatic fly-to for live alerts — map stays at Israel center,
   // markers and banner show alert info. User is free to navigate.
@@ -454,7 +460,7 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
 
       {/* Legend */}
       <div
-        className="flex items-center gap-4 px-3 py-1.5 shrink-0 flex-wrap"
+        className={`flex items-center px-3 shrink-0 flex-wrap ${isMobile ? 'gap-3 py-2.5' : 'gap-4 py-1.5'}`}
         style={{ borderTop: '1px solid rgba(220,20,60,0.1)', background: 'rgba(220,20,60,0.02)' }}
       >
         <span className="font-mono text-[9px] tracking-widest" style={{ color: '#4a5568' }}>LEGEND:</span>
@@ -465,12 +471,12 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
           { color: '#7dd3c8', label: 'LOW' },
           { color: '#4a5568', label: 'NO ALERT' },
         ].map((item) => (
-          <div key={item.label} className="flex items-center gap-1">
+          <div key={item.label} className={`flex items-center ${isMobile ? 'gap-1.5' : 'gap-1'}`}>
             <div
-              className="w-2 h-2 rounded-full"
+              className={isMobile ? 'w-3 h-3 rounded-full' : 'w-2 h-2 rounded-full'}
               style={{ background: item.color, boxShadow: `0 0 4px ${item.color}` }}
             />
-            <span className="font-mono text-[9px]" style={{ color: item.color }}>
+            <span className={`font-mono ${isMobile ? 'text-[10px]' : 'text-[9px]'}`} style={{ color: item.color }}>
               {item.label}
             </span>
           </div>

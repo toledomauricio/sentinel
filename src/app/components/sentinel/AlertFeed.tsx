@@ -90,13 +90,11 @@ function AlertCard({ alert, isNew }: { alert: BackendAlert; isNew?: boolean }) {
 
   return (
     <div
-      className="rounded cursor-pointer transition-all duration-200"
+      className="rounded cursor-pointer transition-all duration-200 p-3 md:py-2 md:px-2.5 min-h-[44px]"
       style={{
         background: expanded ? cfg.bg : 'transparent',
         border: `1px solid ${expanded ? cfg.border : 'rgba(30,34,46,0.6)'}`,
         boxShadow: expanded ? cfg.glow : 'none',
-        padding: '8px 10px',
-        marginBottom: '4px',
         animation: isNew ? 'alert-slide-down 0.4s ease forwards' : 'none',
       }}
       onClick={() => setExpanded((e) => !e)}
@@ -122,7 +120,7 @@ function AlertCard({ alert, isNew }: { alert: BackendAlert; isNew?: boolean }) {
             <div className="flex items-center gap-1.5">
               <span style={{ color: cfg.color }}>{threatIcon(alert.type, 11)}</span>
               <span
-                className="font-mono text-[10px] tracking-wider"
+                className="font-mono text-[11px] md:text-[10px] tracking-wider"
                 style={{ color: cfg.color }}
               >
                 {threatLabel(alert.type)}
@@ -147,7 +145,7 @@ function AlertCard({ alert, isNew }: { alert: BackendAlert; isNew?: boolean }) {
           </div>
 
           {/* Location */}
-          <div className="font-mono text-[10px] mb-0.5" style={{ color: '#94a3b8' }}>
+          <div className="font-mono text-[11px] md:text-[10px] mb-0.5" style={{ color: '#94a3b8' }}>
             📍 {alert.city} — {alert.region}
           </div>
 
@@ -173,7 +171,7 @@ function AlertCard({ alert, isNew }: { alert: BackendAlert; isNew?: boolean }) {
           {/* Description (expanded) */}
           {expanded && (
             <div
-              className="mt-2 font-mono text-[10px] leading-relaxed"
+              className="mt-2 font-mono text-[11px] md:text-[10px] leading-relaxed"
               style={{ color: '#64748b', borderTop: `1px solid ${cfg.border}`, paddingTop: '6px' }}
             >
               {alert.description}
@@ -241,7 +239,7 @@ export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedPr
 
   return (
     <div
-      className="flex flex-col h-full rounded-lg overflow-hidden"
+      className="flex flex-col lg:h-full rounded-lg overflow-hidden"
       style={{
         background: '#060a0e',
         border: '1px solid rgba(220,20,60,0.15)',
@@ -272,23 +270,23 @@ export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedPr
         </div>
 
         {/* Stats row */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div
-            className="flex-1 flex items-center justify-center gap-1 py-1 rounded text-center"
+            className="flex-1 min-w-[90px] flex items-center justify-center gap-1 py-1 rounded text-center"
             style={{ background: 'rgba(220,20,60,0.1)', border: '1px solid rgba(220,20,60,0.25)' }}
           >
             <span className="font-mono text-xs text-red-400">{activeCount}</span>
             <span className="font-mono text-[9px]" style={{ color: '#64748b' }}>ACTIVE</span>
           </div>
           <div
-            className="flex-1 flex items-center justify-center gap-1 py-1 rounded text-center"
+            className="flex-1 min-w-[90px] flex items-center justify-center gap-1 py-1 rounded text-center"
             style={{ background: 'rgba(220,20,60,0.08)', border: '1px solid rgba(220,20,60,0.2)' }}
           >
             <span className="font-mono text-xs text-red-500">{criticalCount}</span>
             <span className="font-mono text-[9px]" style={{ color: '#64748b' }}>CRITICAL</span>
           </div>
           <div
-            className="flex-1 flex items-center justify-center gap-1 py-1 rounded text-center"
+            className="flex-1 min-w-[90px] flex items-center justify-center gap-1 py-1 rounded text-center"
             style={{ background: 'rgba(10,20,30,0.5)', border: '1px solid rgba(30,40,60,0.5)' }}
           >
             <span className="font-mono text-xs text-slate-400">{alerts.length}</span>
@@ -302,7 +300,7 @@ export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedPr
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className="flex-1 py-0.5 rounded text-[10px] font-mono transition-all"
+              className="flex-1 min-h-[44px] md:min-h-0 py-2 md:py-0.5 flex items-center justify-center rounded text-[11px] md:text-[10px] font-mono transition-all"
               style={{
                 background: filter === f ? 'rgba(220,20,60,0.15)' : 'transparent',
                 border: `1px solid ${filter === f ? 'rgba(220,20,60,0.3)' : 'rgba(30,40,60,0.5)'}`,
@@ -316,7 +314,7 @@ export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedPr
       </div>
 
       {/* Alert list */}
-      <div className="flex-1 overflow-y-auto px-2 py-2" style={{ scrollbarWidth: 'thin' }}>
+      <div className="flex-1 overflow-y-auto px-2 py-2 space-y-2 md:space-y-1" style={{ scrollbarWidth: 'thin' }}>
         {filtered.map((alert) => (
           <AlertCard
             key={alert._id}

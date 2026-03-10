@@ -107,7 +107,7 @@ export function RealAlertBanner({ liveAlerts }: RealAlertBannerProps) {
         aria-live="assertive"
       >
         <div
-          className="flex items-center gap-3 px-4 py-2.5"
+          className="flex items-center gap-3 px-4 py-3 md:py-2.5"
           style={{
             background: bgGrad,
             borderBottom: `1px solid ${color}80`,
@@ -121,11 +121,11 @@ export function RealAlertBanner({ liveAlerts }: RealAlertBannerProps) {
           />
 
           <div className="flex-1 flex items-center gap-3 min-w-0">
-            <span className="font-mono text-xs tracking-wider text-white font-semibold whitespace-nowrap">
+            <span className="font-mono text-xs tracking-wider text-white font-semibold whitespace-nowrap truncate">
               {topAlert.type?.toUpperCase()} ALERT
             </span>
             <span className="font-mono text-[10px] text-white/60 hidden sm:inline">—</span>
-            <span className="font-mono text-[10px] text-white/80 hidden sm:inline truncate">
+            <span className="font-mono text-[10px] text-white/80 hidden sm:inline truncate min-w-0">
               {topAlert.city} · {topAlert.region} · Seek Shelter
             </span>
           </div>
@@ -133,7 +133,7 @@ export function RealAlertBanner({ liveAlerts }: RealAlertBannerProps) {
           {/* Alert count */}
           {activeCount > 1 && (
             <span
-              className="font-mono text-[9px] px-2 py-0.5 rounded shrink-0"
+              className="font-mono text-[9px] px-2 py-0.5 rounded shrink-0 hidden sm:inline-block"
               style={{ background: `${color}30`, border: `1px solid ${color}50`, color: 'white' }}
             >
               {activeCount} ACTIVE
@@ -150,23 +150,23 @@ export function RealAlertBanner({ liveAlerts }: RealAlertBannerProps) {
             </div>
           )}
 
-          {/* Controls */}
-          <div className="flex items-center gap-1.5 shrink-0 ml-2">
+          {/* Controls — 44px minimum touch targets */}
+          <div className="flex items-center gap-1 shrink-0 ml-2">
             <button
               onClick={handleToggleSound}
-              className="p-1.5 rounded transition-all hover:bg-white/10"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded transition-all hover:bg-white/10 active:bg-white/20"
               style={{ color: 'white' }}
               aria-label={soundOn ? 'Mute alert sound' : 'Unmute alert sound'}
             >
-              {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
+              {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
             </button>
             <button
               onClick={handleDismiss}
-              className="p-1.5 rounded transition-all hover:bg-white/10"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded transition-all hover:bg-white/10 active:bg-white/20"
               style={{ color: 'rgba(255,255,255,0.7)' }}
               aria-label="Dismiss alert banner"
             >
-              <X size={14} />
+              <X size={18} />
             </button>
           </div>
 

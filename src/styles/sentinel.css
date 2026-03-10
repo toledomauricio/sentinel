@@ -312,3 +312,74 @@ body {
   color: #dc143c !important;
   background: transparent !important;
 }
+
+/* ---- MOBILE TOUCH TARGETS ---- */
+
+@media (max-width: 768px) {
+  /* Zoom controls: 44px minimum touch target */
+  .leaflet-control-zoom a {
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+    font-size: 20px !important;
+  }
+
+  /* Popup padding for comfortable touch reading */
+  .sentinel-popup .leaflet-popup-content {
+    margin: 14px 16px !important;
+  }
+
+  /* Larger close button touch target */
+  .sentinel-popup .leaflet-popup-close-button {
+    width: 44px !important;
+    height: 44px !important;
+    font-size: 22px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+}
+
+/* ---- MOBILE-FRIENDLY GLOBAL STYLES ---- */
+
+/* Remove tap highlight on iOS/Android */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Smooth scrolling for mobile navigation */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Mobile touch improvements */
+@media (max-width: 768px) {
+  /*
+   * Minimum touch target size for interactive elements (44px per WCAG).
+   * Scoped to direct UI controls — excludes small inline badges,
+   * icon-only buttons nested inside larger clickable containers,
+   * and Leaflet's internal marker/layer elements.
+   */
+  button:not(.leaflet-marker-icon):not([data-slot="badge"]):not(.inline-badge),
+  [role="button"]:not(.leaflet-marker-icon):not([data-slot="badge"]),
+  a:not(.leaflet-marker-icon),
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Leaflet zoom controls - larger on mobile */
+  .leaflet-control-zoom a {
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+    font-size: 20px !important;
+  }
+
+  /* Thinner scrollbar on mobile */
+  ::-webkit-scrollbar {
+    width: 2px;
+  }
+}

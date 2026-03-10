@@ -77,7 +77,7 @@ export function SimulationOverlay({ active, onDismiss }: SimulationOverlayProps)
         style={{ top: '56px', zIndex: 9999 }}
       >
         <div
-          className="flex items-center gap-3 px-4 py-2.5"
+          className="flex items-center gap-3 px-4 py-3 md:py-2.5"
           style={{
             background: 'linear-gradient(90deg, rgba(139,0,0,0.95), rgba(100,0,0,0.9))',
             borderBottom: '1px solid rgba(220,20,60,0.5)',
@@ -93,11 +93,11 @@ export function SimulationOverlay({ active, onDismiss }: SimulationOverlayProps)
 
           {/* Alert text */}
           <div className="flex-1 flex items-center gap-3 min-w-0">
-            <span className="font-mono text-xs tracking-wider text-white font-semibold whitespace-nowrap">
+            <span className="font-mono text-xs tracking-wider text-white font-semibold whitespace-nowrap truncate">
               MISSILE ALERT
             </span>
             <span className="font-mono text-[10px] text-white/60 hidden sm:inline">—</span>
-            <span className="font-mono text-[10px] text-white/80 hidden sm:inline truncate">
+            <span className="font-mono text-[10px] text-white/80 hidden sm:inline truncate min-w-0">
               Central Israel · Dan · Seek Shelter
             </span>
           </div>
@@ -108,23 +108,25 @@ export function SimulationOverlay({ active, onDismiss }: SimulationOverlayProps)
             <CompactCountdown initialSeconds={90} />
           </div>
 
-          {/* Controls */}
-          <div className="flex items-center gap-1.5 shrink-0 ml-2">
+          {/* Controls — 44px minimum touch targets */}
+          <div className="flex items-center gap-1 shrink-0 ml-2">
             <button
               onClick={handleToggleSound}
-              className="p-1.5 rounded transition-all hover:bg-white/10"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded transition-all hover:bg-white/10 active:bg-white/20"
               style={{ color: 'white' }}
+              aria-label={soundOn ? 'Mute alert sound' : 'Unmute alert sound'}
               title={soundOn ? 'Mute' : 'Unmute'}
             >
-              {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
+              {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
             </button>
             <button
               onClick={onDismiss}
-              className="p-1.5 rounded transition-all hover:bg-white/10"
-              style={{ color: 'white/70' }}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded transition-all hover:bg-white/10 active:bg-white/20"
+              style={{ color: 'rgba(255,255,255,0.7)' }}
+              aria-label="Dismiss simulation alert"
               title="Dismiss simulation"
             >
-              <X size={14} />
+              <X size={18} />
             </button>
           </div>
 

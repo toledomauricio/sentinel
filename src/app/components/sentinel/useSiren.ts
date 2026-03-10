@@ -1,10 +1,45 @@
 import { useRef, useCallback } from 'react';
 
+let sharedCtx: AudioContext | null = null;
+let warmUpInstalled = false;
+
+function getAudioContext(): AudioContext {
+  if (!sharedCtx || sharedCtx.state === 'closed') {
+    sharedCtx = new AudioContext();
+  }
+  return sharedCtx;
+}
+
+function ensureResumed(): void {
+  const ctx = getAudioContext();
+  if (ctx.state === 'suspended') {
+    ctx.resume();
+  }
+}
+
+function installWarmUp(): void {
+  if (warmUpInstalled || typeof window === 'undefined') return;
+  warmUpInstalled = true;
+
+  const unlock = () => {
+    ensureResumed();
+    for (const evt of ['click', 'touchstart', 'keydown'] as const) {
+      window.removeEventListener(evt, unlock, true);
+    }
+  };
+
+  for (const evt of ['click', 'touchstart', 'keydown'] as const) {
+    window.addEventListener(evt, unlock, { capture: true, once: false });
+  }
+}
+
+installWarmUp();
+
 export function useSiren() {
-  const audioCtxRef = useRef<AudioContext | null>(null);
   const gainRef = useRef<GainNode | null>(null);
   const activeRef = useRef(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const stop = useCallback(() => {
     if (!activeRef.current) return;
@@ -14,14 +49,17 @@ export function useSiren() {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
 
-    const ctx = audioCtxRef.current;
+    const ctx = sharedCtx;
     if (ctx && gainRef.current) {
       try {
         gainRef.current.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
         setTimeout(() => {
-          ctx.close();
-          audioCtxRef.current = null;
+          try { gainRef.current?.disconnect(); } catch {}
           gainRef.current = null;
         }, 300);
       } catch {}
@@ -33,8 +71,9 @@ export function useSiren() {
 
     setTimeout(() => {
       try {
-        const ctx = new AudioContext();
-        audioCtxRef.current = ctx;
+        const ctx = getAudioContext();
+        ensureResumed();
+
         activeRef.current = true;
 
         const masterGain = ctx.createGain();
@@ -43,12 +82,12 @@ export function useSiren() {
         masterGain.connect(ctx.destination);
 
         function playBeepPattern() {
-          if (!activeRef.current || !audioCtxRef.current) return;
-          const now = audioCtxRef.current.currentTime;
+          if (!activeRef.current || !sharedCtx || sharedCtx.state === 'closed') return;
+          const now = sharedCtx.currentTime;
 
           for (let i = 0; i < 3; i++) {
-            const osc = audioCtxRef.current.createOscillator();
-            const beepGain = audioCtxRef.current.createGain();
+            const osc = sharedCtx.createOscillator();
+            const beepGain = sharedCtx.createGain();
 
             osc.type = 'sine';
             osc.frequency.value = 880;
@@ -69,7 +108,7 @@ export function useSiren() {
         playBeepPattern();
         intervalRef.current = setInterval(playBeepPattern, 1500);
 
-        setTimeout(() => { stop(); }, 20000);
+        timeoutRef.current = setTimeout(() => { stop(); }, 20000);
       } catch (e) {
         console.warn('Web Audio API not available:', e);
       }
