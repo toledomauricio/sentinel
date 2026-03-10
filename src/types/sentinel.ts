@@ -80,3 +80,23 @@ export interface AlertHistoryParams {
   page?: number;
   limit?: number;
 }
+
+export interface NewsSource {
+  id: string;
+  name: string;
+}
+
+export interface NewsArticle {
+  _id: string;
+  url: string;
+  __v: number;
+  author: string;
+  content: string;
+  createdAt: string;
+  description: string;
+  publishedAt: string;
+  source: NewsSource;
+  title: string;
+  updatedAt: string;
+  urlToImage: string;
+}

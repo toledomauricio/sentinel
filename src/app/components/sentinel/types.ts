@@ -22,15 +22,14 @@ export interface Alert {
 }
 
 export interface NewsItem {
-  id: string;
+  _id: string;
   title: string;
-  summary: string;
+  description: string;
   source: string;
-  sourceFlag?: string;
-  timestamp: Date;
-  category: string;
-  severity?: SeverityLevel;
-  breaking?: boolean;
+  author: string;
+  url: string;
+  urlToImage: string;
+  publishedAt: string;
 }
 
 export interface MapCity {
