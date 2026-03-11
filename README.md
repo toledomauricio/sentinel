@@ -10,11 +10,15 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?logo=tailwindcss&logoColor=white)
 ![Leaflet](https://img.shields.io/badge/Leaflet-1.9.4-199900?logo=leaflet&logoColor=white)
 
+![Sentinel Map](./docs/screenshot1.png)
+
 ---
 
 ## Overview
 
 Sentinel is a single-page application that provides a tactical, real-time view of active alerts across Israel. It consumes the Sentinel backend API through HTTP polling and renders data on an interactive map, a live alert feed, a statistics dashboard, and a news section.
+
+![Sentinel History](./docs/screenshot2.png)
 
 ### Key Features
 
