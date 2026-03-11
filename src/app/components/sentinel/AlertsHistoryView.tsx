@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { useAlertHistory } from '@/hooks/useAlertHistory';
-import type { Alert } from '@/types/sentinel';
+import type { Alert, SeverityLevel } from '@/types/sentinel';
 import {
   Navigation, Cpu, Radio, AlertTriangle, Users, Filter, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { useIsMobile } from '@/app/components/ui/use-mobile';
-
-type SeverityLevel = 'critical' | 'high' | 'moderate' | 'low';
 
 function threatIcon(type: string) {
   const props = { size: 13 };

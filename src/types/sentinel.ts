@@ -100,3 +100,37 @@ export interface NewsArticle {
   updatedAt: string;
   urlToImage: string;
 }
+
+export interface NewsItem {
+  _id: string;
+  title: string;
+  description: string;
+  source: string;
+  author: string;
+  url: string;
+  urlToImage: string;
+  publishedAt: string;
+}
+
+export interface MapCity {
+  id: string;
+  name: string;
+  country: string;
+  cx: number;
+  cy: number;
+  isCapital?: boolean;
+  hasActiveAlert?: boolean;
+  alertSeverity?: SeverityLevel;
+}
+
+export interface SimulationAlert {
+  type: ThreatType;
+  region: string;
+  affectedCities: string[];
+  estimatedImpact: string;
+  threatSource: string;
+  instructions: string[];
+  severity: SeverityLevel;
+  heading: string;
+  trajectoryOrigin?: string;
+}
