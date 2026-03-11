@@ -98,12 +98,13 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapAreaRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<(L.CircleMarker | L.Marker)[]>([]);
+  const markerMapRef = useRef<Map<string, { marker: L.CircleMarker | L.Marker; severity: string | null }>>(new Map());
   const liveMarkersRef = useRef<L.Marker[]>([]);
   const simMarkersRef = useRef<L.Marker[]>([]);
   const prevAlertIdsRef = useRef<Set<string>>(new Set());
   const wasSimulatingRef = useRef(false);
   const fullscreenBtnRef = useRef<HTMLElement | null>(null);
+  const prevLiveFingerprintRef = useRef<string>('');
   const { mapState, loading, error } = useMapState();
   const isMobile = useIsMobile();
 
@@ -251,18 +252,31 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
     const map = mapRef.current;
     if (!map) return;
 
-    markersRef.current.forEach((m) => m.remove());
-    markersRef.current = [];
-
     const mobileScale = isMobile ? 1.5 : 1;
+    const currentKeys = new Set<string>();
 
     mapState.forEach((cs) => {
+      const key = cs.city.name?.he ?? cs.city._id;
+      currentKeys.add(key);
+
       const severity = getHighestSeverity(cs);
       const isActive = cs.hasActiveAlert;
+      const existing = markerMapRef.current.get(key);
+
+      // Skip if marker exists and severity hasn't changed
+      if (existing && existing.severity === (isActive ? severity : null)) {
+        return;
+      }
+
+      // Remove stale marker if severity changed
+      if (existing) {
+        existing.marker.remove();
+        markerMapRef.current.delete(key);
+      }
+
       const color = isActive && severity ? SEVERITY_COLORS[severity] : '#7dd3c8';
 
       if (isActive && severity) {
-        // Pulsing HTML marker for active alerts
         const baseSize = severity === 'critical' ? 16 : severity === 'high' ? 13 : 10;
         const basePulseSize = severity === 'critical' ? 40 : severity === 'high' ? 32 : 24;
         const size = Math.round(baseSize * mobileScale);
@@ -301,9 +315,8 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
           maxWidth: 280,
           offset: L.point(0, -5),
         });
-        markersRef.current.push(marker);
+        markerMapRef.current.set(key, { marker, severity });
       } else {
-        // Static circle for inactive cities — larger on mobile for touch
         const marker = L.circleMarker([cs.city.lat, cs.city.lng], {
           radius: isMobile ? 7 : 3.5,
           color: '#7dd3c8',
@@ -317,9 +330,17 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
           maxWidth: 280,
           offset: L.point(0, -5),
         });
-        markersRef.current.push(marker);
+        markerMapRef.current.set(key, { marker, severity: null });
       }
     });
+
+    // Remove markers for cities no longer in state
+    for (const [key, entry] of markerMapRef.current) {
+      if (!currentKeys.has(key)) {
+        entry.marker.remove();
+        markerMapRef.current.delete(key);
+      }
+    }
   }, [mapState, isMobile]);
 
   // No automatic fly-to for live alerts — map stays at Israel center,
@@ -329,16 +350,25 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
     const map = mapRef.current;
     if (!map) return;
 
+    if (isSimulating) {
+      liveMarkersRef.current.forEach((m) => m.remove());
+      liveMarkersRef.current = [];
+      prevLiveFingerprintRef.current = '';
+      return;
+    }
+
+    // Fingerprint active alerts to skip if unchanged
+    const activeAlerts = liveAlerts.filter((a) => a.active && a.lat && a.lon);
+    const fingerprint = activeAlerts.map((a) => `${a._id}:${a.severity}`).join('|');
+    if (fingerprint === prevLiveFingerprintRef.current) return;
+    prevLiveFingerprintRef.current = fingerprint;
+
     liveMarkersRef.current.forEach((m) => m.remove());
     liveMarkersRef.current = [];
-
-    if (isSimulating) return;
 
     const activeCityCoords = new Set(
       mapState.filter((cs) => cs.hasActiveAlert).map((cs) => `${cs.city.lat.toFixed(3)},${cs.city.lng.toFixed(3)}`)
     );
-
-    const activeAlerts = liveAlerts.filter((a) => a.active && a.lat && a.lon);
 
     activeAlerts.forEach((alert) => {
       const lat = alert.lat;

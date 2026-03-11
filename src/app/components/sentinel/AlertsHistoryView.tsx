@@ -1,10 +1,25 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useAlertHistory } from '@/hooks/useAlertHistory';
-import type { Alert, SeverityLevel } from '@/types/sentinel';
+import type { SeverityLevel } from '@/types/sentinel';
 import {
-  Navigation, Cpu, Radio, AlertTriangle, Users, Filter, ChevronLeft, ChevronRight,
+  Navigation, Cpu, Radio, AlertTriangle, Users, Filter, ChevronLeft, ChevronRight, X,
 } from 'lucide-react';
 import { useIsMobile } from '@/app/components/ui/use-mobile';
+
+const THREAT_TYPES = [
+  { value: 'missile', label: 'MISSILE', icon: Navigation },
+  { value: 'drone', label: 'DRONE', icon: Cpu },
+  { value: 'siren', label: 'SIREN', icon: Radio },
+  { value: 'ground', label: 'GROUND', icon: Users },
+  { value: 'chemical', label: 'CHEMICAL', icon: AlertTriangle },
+] as const;
+
+const SEV_FILTERS = [
+  { value: 'critical', label: 'CRITICAL', color: '#dc143c' },
+  { value: 'high', label: 'HIGH', color: '#ff6600' },
+  { value: 'moderate', label: 'MODERATE', color: '#ffd700' },
+  { value: 'low', label: 'LOW', color: '#7dd3c8' },
+] as const;
 
 function threatIcon(type: string) {
   const props = { size: 13 };
@@ -26,15 +41,25 @@ const SEV_CONFIG: Record<SeverityLevel, { color: string; label: string; bg: stri
 };
 
 export function AlertsHistoryView() {
-  const [filterSev, setFilterSev] = useState<string>('ALL');
-  const { alerts, total, page, totalPages, loading, error, goToPage } = useAlertHistory({ limit: 30 });
+  const [typeFilter, setTypeFilter] = useState<string | null>(null);
+  const [sevFilter, setSevFilter] = useState<string | null>(null);
+  const { alerts, total, page, totalPages, loading, goToPage } = useAlertHistory({ limit: 30 });
   const isMobile = useIsMobile();
 
-  const sevFilters = ['ALL', 'CRITICAL', 'HIGH', 'MODERATE', 'LOW'];
+  const activeFilterCount = (typeFilter ? 1 : 0) + (sevFilter ? 1 : 0);
 
-  const filtered = filterSev === 'ALL'
-    ? alerts
-    : alerts.filter((a) => a.severity === filterSev.toLowerCase());
+  const filtered = useMemo(() => {
+    return alerts.filter((a) => {
+      if (typeFilter && a.type !== typeFilter) return false;
+      if (sevFilter && a.severity !== sevFilter) return false;
+      return true;
+    });
+  }, [alerts, typeFilter, sevFilter]);
+
+  const handleResetFilters = () => {
+    setTypeFilter(null);
+    setSevFilter(null);
+  };
 
   return (
     <div className="flex flex-col h-full">
@@ -54,24 +79,66 @@ export function AlertsHistoryView() {
         </span>
       </div>
 
-      {/* Severity filters */}
+      {/* Type filters */}
       <div className="flex items-center gap-1.5 px-4 py-2 overflow-x-auto shrink-0"
-        style={{ borderBottom: '1px solid rgba(30,40,55,0.6)' }}
+        style={{ borderBottom: '1px solid rgba(30,40,55,0.4)' }}
       >
-        {sevFilters.map((f) => (
+        <span className="font-mono text-[9px] tracking-wider shrink-0 mr-1" style={{ color: '#4a5568' }}>TYPE</span>
+        {THREAT_TYPES.map((t) => {
+          const active = typeFilter === t.value;
+          return (
+            <button
+              key={t.value}
+              onClick={() => setTypeFilter(active ? null : t.value)}
+              className="flex items-center gap-1 px-2.5 py-1 rounded font-mono text-[10px] uppercase tracking-wider whitespace-nowrap transition-all"
+              style={{
+                background: active ? 'rgba(220,20,60,0.15)' : 'rgba(20,30,45,0.5)',
+                border: `1px solid ${active ? 'rgba(220,20,60,0.35)' : 'rgba(30,40,55,0.8)'}`,
+                color: active ? '#dc143c' : '#4a5568',
+              }}
+            >
+              <t.icon size={11} />
+              {t.label}
+            </button>
+          );
+        })}
+
+        <span className="font-mono text-[9px]" style={{ color: 'rgba(30,40,55,0.8)' }}>|</span>
+
+        <span className="font-mono text-[9px] tracking-wider shrink-0 mr-1" style={{ color: '#4a5568' }}>SEV</span>
+        {SEV_FILTERS.map((f) => {
+          const active = sevFilter === f.value;
+          return (
+            <button
+              key={f.value}
+              onClick={() => setSevFilter(active ? null : f.value)}
+              className="px-2.5 py-1 rounded font-mono text-[10px] uppercase tracking-wider whitespace-nowrap transition-all"
+              style={{
+                background: active ? `${f.color}22` : 'rgba(20,30,45,0.5)',
+                border: `1px solid ${active ? `${f.color}55` : 'rgba(30,40,55,0.8)'}`,
+                color: active ? f.color : '#4a5568',
+                boxShadow: active ? `0 0 8px ${f.color}33` : 'none',
+              }}
+            >
+              {f.label}
+            </button>
+          );
+        })}
+
+        {activeFilterCount > 0 && (
           <button
-            key={f}
-            onClick={() => setFilterSev(f)}
-            className="px-3 py-1 rounded font-mono text-[10px] whitespace-nowrap transition-all"
+            onClick={handleResetFilters}
+            className="flex items-center gap-1 px-2 py-1 rounded font-mono text-[10px] tracking-wider transition-all ml-auto"
             style={{
-              background: filterSev === f ? 'rgba(220,20,60,0.15)' : 'rgba(20,30,45,0.5)',
-              border: `1px solid ${filterSev === f ? 'rgba(220,20,60,0.35)' : 'rgba(30,40,55,0.8)'}`,
-              color: filterSev === f ? '#dc143c' : '#4a5568',
+              background: 'rgba(220,20,60,0.1)',
+              border: '1px solid rgba(220,20,60,0.3)',
+              color: '#dc143c',
             }}
           >
-            {f}
+            <X size={10} />
+            CLEAR ({activeFilterCount})
           </button>
-        ))}
+        )}
       </div>
 
       {/* Content — cards on mobile, table on desktop */}

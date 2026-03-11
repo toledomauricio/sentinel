@@ -190,7 +190,6 @@ interface AlertFeedProps {
 
 export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedProps) {
   const [alerts, setAlerts] = useState<Alert[]>(liveAlerts);
-  const [filter, setFilter] = useState<'all' | 'active'>('all');
   const [newAlertIds, setNewAlertIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -232,7 +231,6 @@ export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedPr
     return () => clearTimeout(timeout);
   }, [simulationActive]);
 
-  const filtered = filter === 'active' ? alerts.filter((a) => a.active) : alerts;
   const activeCount = alerts.filter((a) => a.active).length;
   const criticalCount = alerts.filter((a) => a.severity === 'critical').length;
 
@@ -292,29 +290,11 @@ export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedPr
             <span className="font-mono text-[9px]" style={{ color: '#64748b' }}>TOTAL</span>
           </div>
         </div>
-
-        {/* Filter tabs */}
-        <div className="flex gap-1 mt-2">
-          {(['all', 'active'] as const).map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className="flex-1 min-h-[44px] md:min-h-0 py-2 md:py-0.5 flex items-center justify-center rounded text-[11px] md:text-[10px] font-mono transition-all"
-              style={{
-                background: filter === f ? 'rgba(220,20,60,0.15)' : 'transparent',
-                border: `1px solid ${filter === f ? 'rgba(220,20,60,0.3)' : 'rgba(30,40,60,0.5)'}`,
-                color: filter === f ? '#dc143c' : '#4a5568',
-              }}
-            >
-              {f === 'all' ? 'ALL' : 'ACTIVE'}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Alert list */}
       <div className="flex-1 overflow-y-auto px-2 py-2 space-y-2 md:space-y-1" style={{ scrollbarWidth: 'thin' }}>
-        {filtered.map((alert) => (
+        {alerts.map((alert) => (
           <AlertCard
             key={alert._id}
             alert={alert}

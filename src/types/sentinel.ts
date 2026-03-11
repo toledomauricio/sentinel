@@ -56,6 +56,12 @@ export interface MapCityState {
   hasActiveAlert: boolean;
 }
 
+export interface MapStateResponse {
+  citiesWithAlerts: MapCityState[];
+  totalCities: number;
+  totalActiveAlerts: number;
+}
+
 export interface AlertHistoryResponse {
   data: Alert[];
   total: number;
@@ -79,6 +85,15 @@ export interface AlertHistoryParams {
   to?: string;
   page?: number;
   limit?: number;
+  type?: string;
+  severity?: string;
+  region?: string;
+}
+
+export interface AlertFilters {
+  types: ThreatType[];
+  severities: SeverityLevel[];
+  status: 'all' | 'active' | 'resolved';
 }
 
 export interface NewsSource {
