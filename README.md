@@ -1,6 +1,6 @@
 # 🛡️ Sentinel
 
-> Real-time tactical alert monitoring interface for Israel — tracking missiles, drones, sirens, ground incursions, and chemical threats via the Tzofar API.
+> Real-time tactical alert monitoring interface for Israel: tracking missiles, drones, sirens, ground incursions, and chemical threats via the Tzofar API.
 
 ### **[▶ Live App — sentinel.mauriciotoledo.dev](https://sentinel.mauriciotoledo.dev)**
 
