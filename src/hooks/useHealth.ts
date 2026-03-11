@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-const POLL_INTERVAL_MS = 30_000;
+import { sentinelApi } from '@/services/api';
+import { POLLING } from '@/constants';
 
 interface HealthState {
   status: 'ok' | 'offline';
@@ -14,21 +13,18 @@ export function useHealth() {
   const check = useCallback(async () => {
     const start = performance.now();
     try {
-      const res = await fetch(`${API_BASE}/health`);
+      await sentinelApi.health();
       const latencyMs = Math.round(performance.now() - start);
-      if (res.ok) {
-        setHealth({ status: 'ok', latencyMs });
-      } else {
-        setHealth({ status: 'offline', latencyMs });
-      }
+      setHealth({ status: 'ok', latencyMs });
     } catch {
-      setHealth({ status: 'offline', latencyMs: null });
+      const latencyMs = Math.round(performance.now() - start);
+      setHealth({ status: 'offline', latencyMs: latencyMs || null });
     }
   }, []);
 
   useEffect(() => {
     check();
-    const interval = setInterval(check, POLL_INTERVAL_MS);
+    const interval = setInterval(check, POLLING.HEALTH_MS);
     return () => clearInterval(interval);
   }, [check]);
 

@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { sentinelApi } from '@/services/api';
 import type { AlertStatsResponse } from '@/types/sentinel';
-
-const POLL_INTERVAL_MS = 30_000;
+import { POLLING } from '@/constants';
 
 export function useStats() {
   const [stats, setStats] = useState<AlertStatsResponse | null>(null);
@@ -23,7 +22,7 @@ export function useStats() {
 
   useEffect(() => {
     refresh();
-    const interval = setInterval(refresh, POLL_INTERVAL_MS);
+    const interval = setInterval(refresh, POLLING.STATS_MS);
     return () => clearInterval(interval);
   }, [refresh]);
 

@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { sentinelApi } from '@/services/api';
 import type { MapCityState } from '@/types/sentinel';
-
-const POLL_INTERVAL_MS = 15_000;
+import { POLLING } from '@/constants';
 
 export function useMapState() {
   const [mapState, setMapState] = useState<MapCityState[]>([]);
@@ -23,7 +22,7 @@ export function useMapState() {
 
   useEffect(() => {
     refresh();
-    const interval = setInterval(refresh, POLL_INTERVAL_MS);
+    const interval = setInterval(refresh, POLLING.MAP_STATE_MS);
     return () => clearInterval(interval);
   }, [refresh]);
 

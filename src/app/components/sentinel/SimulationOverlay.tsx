@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { AlertTriangle, X, Volume2, VolumeX } from 'lucide-react';
-import { useSiren } from './useSiren';
+import { useSiren } from '@/hooks/useSiren';
 
 interface SimulationOverlayProps {
   active: boolean;

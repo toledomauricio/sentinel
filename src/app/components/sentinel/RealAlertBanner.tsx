@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { AlertTriangle, Volume2, VolumeX, X } from 'lucide-react';
-import { useSiren } from './useSiren';
+import { useSiren } from '@/hooks/useSiren';
+
+import type { Alert } from '@/types/sentinel';
 
 interface RealAlertBannerProps {
-  liveAlerts: any[];
+  liveAlerts: Alert[];
 }
 
 const SEVERITY_COLORS: Record<string, string> = {

@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import type { NewsArticle } from '@/types/sentinel';
 import { sentinelApi } from '@/services/api';
-
-const POLL_INTERVAL_MS = 60_000;
+import { POLLING } from '@/constants';
 
 export function useNews(limit = 50) {
   const [articles, setArticles] = useState<NewsArticle[]>([]);
@@ -23,7 +22,7 @@ export function useNews(limit = 50) {
 
   useEffect(() => {
     fetchNews();
-    const interval = setInterval(fetchNews, POLL_INTERVAL_MS);
+    const interval = setInterval(fetchNews, POLLING.NEWS_MS);
     return () => clearInterval(interval);
   }, [fetchNews]);
 
