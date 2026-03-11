@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useState, useMemo, lazy, Suspense } from 'react';
 import { Header } from './Header';
-import { TacticalMap } from './TacticalMap';
+const TacticalMap = lazy(() => import('./TacticalMap').then((m) => ({ default: m.TacticalMap })));
 import { AlertFeed } from './AlertFeed';
 import { StatsBar } from './StatsBar';
 import { SimulationOverlay } from './SimulationOverlay';
 import { RealAlertBanner } from './RealAlertBanner';
 import { AlertsHistoryView } from './AlertsHistoryView';
 import { NewsSection } from './NewsSection';
+import { FilterBar } from './FilterBar';
 import { useAlerts } from '@/hooks/useAlerts';
 import { useHealth } from '@/hooks/useHealth';
 import { useNews } from '@/hooks/useNews';
+import { useAlertFilters } from '@/hooks/useAlertFilters';
+import { applyAlertFilters } from '@/utils/filters';
 
 const APP_VERSION = __APP_VERSION__;
 
@@ -20,6 +23,12 @@ export function Dashboard() {
   const { liveAlerts, loading: alertsLoading } = useAlerts();
   const health = useHealth();
   const { articles, loading: newsLoading } = useNews();
+  const { filters, toggleType, toggleSeverity, setStatus, resetFilters, activeFilterCount } = useAlertFilters();
+
+  const filteredAlerts = useMemo(
+    () => applyAlertFilters(liveAlerts, filters),
+    [liveAlerts, filters]
+  );
 
   const handleSimulate = () => {
     if (isSimulating) {
@@ -61,6 +70,18 @@ export function Dashboard() {
         {/* Stats bar */}
         <StatsBar />
 
+        {/* Filter bar (dashboard view only) */}
+        {activeView === 'dashboard' && (
+          <FilterBar
+            filters={filters}
+            activeFilterCount={activeFilterCount}
+            onToggleType={toggleType}
+            onToggleSeverity={toggleSeverity}
+            onSetStatus={setStatus}
+            onReset={resetFilters}
+          />
+        )}
+
         {/* Main content area */}
         <div className="flex-1 flex flex-col min-h-0">
           {activeView === 'dashboard' && (
@@ -69,14 +90,23 @@ export function Dashboard() {
             >
               {/* Map area */}
               <div className="h-[55vh] shrink-0 lg:h-auto lg:flex-1 p-3 min-h-[250px] lg:min-h-[400px]">
-                <TacticalMap isSimulating={isSimulating} liveAlerts={liveAlerts} />
+                <Suspense fallback={
+                  <div className="w-full h-full rounded-lg flex items-center justify-center"
+                    style={{ background: '#0a0f14', border: '1px solid rgba(30,40,55,0.6)' }}>
+                    <span className="font-mono text-[11px] tracking-wider" style={{ color: '#4a5568' }}>
+                      LOADING MAP...
+                    </span>
+                  </div>
+                }>
+                  <TacticalMap isSimulating={isSimulating} liveAlerts={filteredAlerts} />
+                </Suspense>
               </div>
 
               {/* Alert feed sidebar */}
               <div
                 className="w-full lg:w-80 xl:w-96 shrink-0 p-3 pt-0 lg:pt-3 lg:pl-0 min-h-[250px] lg:min-h-[300px]"
               >
-                <AlertFeed simulationActive={isSimulating} liveAlerts={liveAlerts} loading={alertsLoading} />
+                <AlertFeed simulationActive={isSimulating} liveAlerts={filteredAlerts} loading={alertsLoading} />
               </div>
             </div>
           )}

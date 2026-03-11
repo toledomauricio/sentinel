@@ -1,3 +1,4 @@
+export { useAlertFilters } from './useAlertFilters';
 export { useAlertHistory } from './useAlertHistory';
 export { useAlerts } from './useAlerts';
 export { useHealth } from './useHealth';
