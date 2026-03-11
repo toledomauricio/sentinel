@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import {
   AlertTriangle,
   Navigation,
@@ -6,8 +6,7 @@ import {
   Cpu,
   Users,
 } from 'lucide-react';
-import type { Alert as BackendAlert } from '@/types/sentinel';
-import type { SeverityLevel, ThreatType } from './types';
+import type { Alert, SeverityLevel } from '@/types/sentinel';
 
 function threatIcon(type: string, size = 13) {
   const props = { size };
@@ -84,7 +83,7 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(diff / 3600)}h ago`;
 }
 
-function AlertCard({ alert, isNew }: { alert: BackendAlert; isNew?: boolean }) {
+const AlertCard = memo(function AlertCard({ alert, isNew }: { alert: Alert; isNew?: boolean }) {
   const cfg = severityConfig(alert.severity);
   const [expanded, setExpanded] = useState(false);
 
@@ -181,16 +180,16 @@ function AlertCard({ alert, isNew }: { alert: BackendAlert; isNew?: boolean }) {
       </div>
     </div>
   );
-}
+});
 
 interface AlertFeedProps {
   simulationActive?: boolean;
-  liveAlerts: BackendAlert[];
+  liveAlerts: Alert[];
   loading?: boolean;
 }
 
 export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedProps) {
-  const [alerts, setAlerts] = useState<BackendAlert[]>(liveAlerts);
+  const [alerts, setAlerts] = useState<Alert[]>(liveAlerts);
   const [filter, setFilter] = useState<'all' | 'active'>('all');
   const [newAlertIds, setNewAlertIds] = useState<string[]>([]);
 
@@ -208,7 +207,7 @@ export function AlertFeed({ simulationActive, liveAlerts, loading }: AlertFeedPr
   useEffect(() => {
     if (!simulationActive) return;
     const timeout = setTimeout(() => {
-      const newAlert: BackendAlert = {
+      const newAlert: Alert = {
         _id: `sim_${Date.now()}`,
         alertGroupId: 9999,
         type: 'missile' as any,

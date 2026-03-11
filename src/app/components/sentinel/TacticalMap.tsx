@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useMapState } from '@/hooks/useMapState';
 import { useIsMobile } from '@/app/components/ui/use-mobile';
-import type { MapCityState } from '@/types/sentinel';
+import type { Alert, MapCityState } from '@/types/sentinel';
 
 const ISRAEL_CENTER: L.LatLngExpression = [31.5, 34.8];
 const DEFAULT_ZOOM = 7.5;
@@ -91,7 +91,7 @@ function buildPopupContent(cs: MapCityState): string {
 
 interface TacticalMapProps {
   isSimulating?: boolean;
-  liveAlerts?: any[];
+  liveAlerts?: Alert[];
 }
 
 export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps) {
@@ -140,7 +140,7 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
 
   const activeAlertCount = useMemo(() => {
     const fromMap = mapState.filter((cs) => cs.hasActiveAlert).length;
-    const fromLive = liveAlerts.filter((a: any) => a.active).length;
+    const fromLive = liveAlerts.filter((a) => a.active).length;
     return Math.max(fromMap, fromLive);
   }, [mapState, liveAlerts]);
 
@@ -338,9 +338,9 @@ export function TacticalMap({ isSimulating, liveAlerts = [] }: TacticalMapProps)
       mapState.filter((cs) => cs.hasActiveAlert).map((cs) => `${cs.city.lat.toFixed(3)},${cs.city.lng.toFixed(3)}`)
     );
 
-    const activeAlerts = liveAlerts.filter((a: any) => a.active && a.lat && (a.lon || a.lng));
+    const activeAlerts = liveAlerts.filter((a) => a.active && a.lat && a.lon);
 
-    activeAlerts.forEach((alert: any) => {
+    activeAlerts.forEach((alert) => {
       const lat = alert.lat;
       const lng = alert.lon ?? alert.lng;
       const coordKey = `${lat.toFixed(3)},${lng.toFixed(3)}`;

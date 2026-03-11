@@ -9,7 +9,9 @@ import type {
   NewsArticle,
 } from '@/types/sentinel';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { API_DEFAULTS } from '@/constants';
+
+const API_BASE = import.meta.env.VITE_API_URL || API_DEFAULTS.BASE_URL;
 
 async function fetchJSON<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`);
